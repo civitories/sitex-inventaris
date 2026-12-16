@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state, s_curve_svg, term_tip %}
+{% block content %}
+
+<div class="page-title-bar">
+  <div>
+    <a href="{{ url_for('projects.projects_list') }}" class="btn-sitex-secondary btn-sm-touch mb-2">&larr; Daftar Proyek</a>
+    <h1>{{ project.nama }}</h1>
+    <p class="page-subtitle">
+      {{ project.lokasi or 'Lokasi belum diisi' }} &bull; Klien: {{ project.klien or '-' }}
+      &bull; <span class="badge-status {{ 'badge-ok' if project.status=='Berjalan' else 'badge-neutral' }}">{{ project.status }}</span>
+      {% if project.adm4_code %}
+      &bull; <a href="{{ url_for('field.cuaca_index', adm4=project.adm4_code) }}" class="badge-status badge-ok text-decoration-none"><i class="bi bi-cloud-sun"></i> Cuaca BMKG ({{ project.adm4_code }})</a>
+      {% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('reports.laporan_form', project_id=project.id) }}" class="btn-sitex">{{ icon('camera') }} <span>Buat Laporan Harian</span></a>
+    <a href="{{ url_for('projects.project_edit', pid=project.id) }}" class="btn-sitex-secondary">Edit Proyek</a>
+  </div>
+</div>
+
+<nav class="sitex-tabs" aria-label="Menu proyek">
+  <a class="sitex-tab-link {{ 'active' if tab=='ringkasan' }}" href="{{ url_for('projects.project_detail', pid=project.id, tab='ringkasan') }}">Ringkasan</a>
+  <a class="sitex-tab-link {{ 'active' if tab=='rab' }}" href="{{ url_for('projects.project_detail', pid=project.id, tab='rab') }}">RAB ({{ rab_items|length }})</a>
+  <a class="sitex-tab-link {{ 'active' if tab=='jadwal' }}" href="{{ url_for('projects.project_detail', pid=project.id, tab='jadwal') }}">Jadwal ({{ tasks|length }})</a>
+  <a class="sitex-tab-link {{ 'active' if tab=='laporan' }}" href="{{ url_for('projects.project_detail', pid=project.id, tab='laporan') }}">Laporan Harian ({{ reports|length }})</a>
+  <a class="sitex-tab-link {{ 'active' if tab=='material' }}" href="{{ url_for('projects.project_detail', pid=project.id, tab='material') }}">Material</a>
+  <a class="sitex-tab-link {{ 'active' if tab=='temuan' }}" href="{{ url_for('projects.project_detail', pid=project.id, tab='temuan') }}">Temuan ({{ findings|length }})</a>
+</nav>
+
+{% if tab == 'rab' %}
+<div class="surface-box">
+  <div class="surface-header">
+    <div>
+      <h2 class="surface-title">RAB Proyek {{ term_tip('Rencana Anggaran Biaya: daftar pekerjaan, volume, satuan, dan harga satuan.') }}</h2>
+      <div class="small text-muted tabular-nums">
+        Anggaran: <strong>{{ total_anggaran|rupiah }}</strong> &bull;
+        Realisasi: <strong>{{ total_realisasi|rupiah }}</strong> &bull;
+        Sisa: <strong class="{{ 'text-danger' if total_realisasi > total_anggaran else 'text-success' }}">{{ (total_anggaran - total_realisasi)|rupiah }}</strong>
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('rab.rab_export', pid=project.id) }}" class="btn-sitex-secondary btn-sm-touch">{{ icon('download', 'icon-svg-sm') }} Ekspor Excel</a>
+      <a href="{{ url_for('rab.rab_export_pdf', pid=project.id) }}" class="btn-sitex-secondary btn-sm-touch">{{ icon('doc', 'icon-svg-sm') }} Ekspor PDF</a>
+    </div>
+  </div>
+
+  <!-- Tambah Item Cepat Langsung di Tabel RAB -->
+  <form method="POST" action="{{ url_for('rab.rab_item_form', pid=project.id) }}" class="border rounded p-3 mb-3 bg-light" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next_tab" value="rab">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Kode / AHSP {{ term_tip('Pilih template harga satuan standar AHSP atau tulis kode sendiri.') }}</label>
+        <input type="text" name="kode" id="tabKode" class="form-control form-control-sm" placeholder="A.1" list="ahspDatalist" onchange="pickAhspTab(this.value)">
+        <datalist id="ahspDatalist">
+          {% for a in ahsp_list %}<option value="{{ a.kode }}">{{ a.uraian }} ({{ a.harga_satuan|rupiah }})</option>{% endfor %}
+        </datalist>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Uraian Pekerjaan *</label>
+        <input type="text" name="uraian" id="tabUraian" class="form-control form-control-sm" required placeholder="Contoh: Pasangan pondasi batu kali">
+        <div class="field-error">Uraian wajib diisi.</div>
+      </div>
+      <div class="col-4 col-md-1">
+        <label class="form-label small fw-semibold">Vol * {{ term_tip('Jumlah kuantitas pekerjaan (m³, m², kg, dll).') }}</label>
+        <input type="number" step="any" min="0" name="volume" id="tabVol" class="form-control form-control-sm text-end" value="1" required oninput="calcTabRab()">
+      </div>
+      <div class="col-4 col-md-1">
+        <label class="form-label small fw-semibold">Sat *</label>
+        <input type="text" name="satuan" id="tabSat" class="form-control form-control-sm" value="m³" required>
+      </div>
+      <div class="col-4 col-md-2">
+        <label class="form-label small fw-semibold">Harga Satuan (Rp) *</label>
+        <input type="number" step="any" min="0" name="harga_satuan" id="tabHarga" class="form-control form-control-sm text-end" value="0" required oninput="calcTabRab()">
+      </div>
+      <div class="col-md-2">
+        <div class="small text-muted text-end mb-1 tabular-nums">Total: <strong id="tabTotPrev">Rp 0</strong></div>
+        <button type="submit" class="btn-sitex w-100 btn-sm-touch">+ Tambah Baris</button>
+      </div>
+    </div>
+  </form>
+
+  {% if rab_items %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Kode</th><th>Uraian Pekerjaan</th><th class="text-end">Volume</th><th>Satuan</th>
+          <th class="text-end">Harga Satuan</th><th class="text-end">Total</th><th class="text-end">Bobot {{ term_tip('Persentase nilai pekerjaan ini terhadap total anggaran proyek.') }}</th><th class="text-end">Realisasi</th><th class="text-end">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in rab_items %}
+        <tr>
+          <td><code>{{ it.kode or '-' }}</code></td>
+          <td>{{ it.uraian }}</td>
+          <td class="text-end tabular-nums">{{ "%.2f"|format(it.volume) }}</td>
+          <td>{{ it.satuan }}</td>
+          <td class="text-end tabular-nums">{{ it.harga_satuan|rupiah }}</td>
+          <td class="text-end tabular-nums fw-semibold">{{ (it.volume * it.harga_satuan)|rupiah }}</td>
+          <td class="text-end tabular-nums">{{ "%.2f"|format(it.bobot_otomatis or 0) }}%</td>
+          <td class="text-end tabular-nums">{{ (it.realisasi or 0)|rupiah }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('rab.rab_item_form', pid=project.id, iid=it.id) }}" class="btn-sitex-secondary btn-sm-touch">Edit</a>
+            <form action="{{ url_for('rab.rab_item_delete', iid=it.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus item RAB ini?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next_tab" value="rab">
+              <button type="submit" class="btn-sitex-danger btn-sm-touch">Hapus</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="5" class="text-end">TOTAL ANGGARAN &amp; REALISASI</td>
+          <td class="text-end tabular-nums">{{ total_anggaran|rupiah }}</td>
+          <td class="text-end tabular-nums">100.00%</td>
+          <td class="text-end tabular-nums">{{ total_realisasi|rupiah }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada item RAB di proyek ini. Tambahkan baris pertama melalui form cepat di atas.', None, None) }}
+  {% endif %}
+</div>
+
+{% elif tab == 'jadwal' %}
+<div class="surface-box">
+  <div class="surface-header">
+    <div>
+      <h2 class="surface-title">Kurva S &amp; Jadwal Pekerjaan {{ term_tip('Kurva S membandingkan progres rencana dan realisasi kumulatif dari awal sampai akhir proyek.') }}</h2>
+      <div class="small mt-1">
+        <span class="badge-status {{ 'badge-bad' if project_status=='TERLAMBAT' else ('badge-ok' if project_status in ['SESUAI RENCANA','LEBIH CEPAT'] else 'badge-neutral') }}">{{ project_status }}</span>
+        <strong class="ms-2">{{ status_info.summary_text }}</strong>
+      </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('engineering.pm_project_detail', pid=project.id) }}" class="btn-sitex btn-sm-touch">Kelola Pekerjaan</a>
+      <a href="{{ url_for('engineering.pm_jadwal_proyek', project_id=project.id) }}" class="btn-sitex-secondary btn-sm-touch">Gantt Chart</a>
+    </div>
+  </div>
+  {% if s_curve_data %}
+    <div class="mb-4">{{ s_curve_svg(s_curve_data) }}</div>
+  {% endif %}
+  {% if tasks %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead><tr><th>Pekerjaan</th><th>Mulai</th><th class="text-end">Durasi</th><th class="text-end">Bobot</th><th class="text-end">Progres</th></tr></thead>
+      <tbody>
+        {% for t in tasks %}
+        <tr>
+          <td>{{ t.nama }}</td><td>{{ t.start_date|nice_date }}</td>
+          <td class="text-end tabular-nums">{{ t.duration or 1 }} hari</td>
+          <td class="text-end tabular-nums">{{ "%.1f"|format(t.bobot or 0) }}%</td>
+          <td class="text-end tabular-nums fw-semibold">{{ "%.1f"|format(t.progress or 0) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada jadwal pekerjaan untuk proyek ini.', 'Tambah Pekerjaan Pertama', url_for('engineering.pm_project_detail', pid=project.id)) }}
+  {% endif %}
+</div>
+
+{% elif tab == 'laporan' %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">Laporan Harian Proyek</h2>
+    <a href="{{ url_for('reports.laporan_form', project_id=project.id) }}" class="btn-sitex btn-sm-touch">+ Buat Laporan Harian</a>
+  </div>
+  {% if reports %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead><tr><th>Tanggal</th><th>Jenis</th><th>Cuaca</th><th>PIC</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td>{{ r.date|nice_date }}</td><td>{{ r.type }}</td><td>{{ r.weather or '-' }}</td><td>{{ r.pic or '-' }}</td>
+          <td><span class="badge-status badge-neutral">{{ r.status }}</span></td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('reports.laporan_detail', rid=r.id) }}" class="btn-sitex-secondary btn-sm-touch">Buka</a>
+            <a href="{{ url_for('reports.laporan_pdf', rid=r.id) }}" class="btn-sitex-secondary btn-sm-touch">PDF</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada laporan harian di proyek ini.', 'Buat Laporan Pertama', url_for('reports.laporan_form', project_id=project.id)) }}
+  {% endif %}
+</div>
+
+{% elif tab == 'material' %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">Material &amp; Pemakaian Proyek</h2>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('warehouse.wh_mr_new') }}" class="btn-sitex btn-sm-touch">+ Ajukan Material</a>
+      <a href="{{ url_for('warehouse.wh_materials') }}" class="btn-sitex-secondary btn-sm-touch">Buka Gudang</a>
+    </div>
+  </div>
+  {% if materials %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead><tr><th>Material</th><th class="text-end">Stok Gudang</th><th class="text-end">Terpakai di Proyek Ini</th><th class="text-end">Aksi</th></tr></thead>
+      <tbody>
+        {% for m in materials %}
+        <tr>
+          <td><strong>{{ m.name }}</strong></td>
+          <td class="text-end tabular-nums">{{ "%.2f"|format(m.stock) }} {{ m.unit }}</td>
+          <td class="text-end tabular-nums">{{ "%.2f"|format(m.used_qty) }} {{ m.unit }}</td>
+          <td class="text-end"><a href="{{ url_for('warehouse.wh_material_detail', mid=m.id) }}" class="btn-sitex-secondary btn-sm-touch">Catat Keluar/Masuk</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada data material terdaftar di gudang.', 'Tambah Material Pertama', url_for('warehouse.wh_material_add')) }}
+  {% endif %}
+</div>
+
+{% elif tab == 'temuan' %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">Catatan Temuan Lapangan (NCR)</h2>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('qc.qc_ncr_new', project_id=project.id) }}" class="btn-sitex btn-sm-touch">+ Catat Temuan</a>
+      <a href="{{ url_for('qc.qc_ncr_export_pdf', project_id=project.id) }}" class="btn-sitex-secondary btn-sm-touch">Ekspor PDF</a>
+    </div>
+  </div>
+  {% if findings %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead><tr><th>Tanggal</th><th>Temuan</th><th>Prioritas</th><th>PIC</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+      <tbody>
+        {% for f in findings %}
+        <tr>
+          <td>{{ f.created_at[:10] }}</td>
+          <td><strong>{{ f.judul or f.deskripsi[:70] }}</strong></td>
+          <td>{{ f.prioritas or 'Sedang' }}</td>
+          <td>{{ f.pic or '-' }}</td>
+          <td><span class="badge-status {{ 'badge-ok' if f.status=='SELESAI' else ('badge-warn' if f.status=='PROSES' else 'badge-bad') }}">{{ f.status }}</span></td>
+          <td class="text-end"><a href="{{ url_for('qc.qc_ncr_detail', nid=f.id) }}" class="btn-sitex-secondary btn-sm-touch">Detail</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada catatan temuan masalah di proyek ini.', 'Catat Temuan Pertama', url_for('qc.qc_ncr_new', project_id=project.id)) }}
+  {% endif %}
+</div>
+
+{% else %}
+<div class="metric-grid">
+  <div class="metric-item"><div class="metric-label">Progres Fisik</div><div class="metric-value">{{ "%.1f"|format(summary.progres) }}%</div><div class="metric-meta">{{ summary.total_task }} item pekerjaan</div></div>
+  <div class="metric-item"><div class="metric-label">Total RAB</div><div class="metric-value fs-5">{{ total_anggaran|rupiah }}</div><div class="metric-meta">Nilai kontrak: {{ (project.nilai_kontrak or 0)|rupiah }}</div></div>
+  <div class="metric-item"><div class="metric-label">Realisasi Biaya</div><div class="metric-value fs-5">{{ total_realisasi|rupiah }}</div><div class="metric-meta">Sisa: {{ (total_anggaran - total_realisasi)|rupiah }}</div></div>
+  <div class="metric-item"><div class="metric-label">Status Jadwal</div><div class="fw-bold mt-1">{{ project_status }}</div><div class="metric-meta">{{ status_info.summary_text }}</div></div>
+</div>
+
+{% if s_curve_data %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">Ringkasan Kurva S</h2>
+    <a href="{{ url_for('projects.project_detail', pid=project.id, tab='jadwal') }}" class="small fw-semibold">Buka Tab Jadwal</a>
+  </div>
+  {{ s_curve_svg(s_curve_data) }}
+</div>
+{% endif %}
+
+<div class="surface-box">
+  <h2 class="surface-title mb-3">Data Proyek</h2>
+  <div class="row g-2 small">
+    <div class="col-md-4"><strong>Kode:</strong> {{ project.kode or '-' }}</div>
+    <div class="col-md-4"><strong>Tanggal Mulai:</strong> {{ project.tanggal_mulai|nice_date }}</div>
+    <div class="col-md-4"><strong>Target Selesai:</strong> {{ project.tanggal_selesai|nice_date }}</div>
+    <div class="col-md-4"><strong>PM / Pengawas:</strong> {{ project.pm or '-' }}</div>
+    <div class="col-md-8"><strong>Deskripsi:</strong> {{ project.deskripsi or '-' }}</div>
+  </div>
+</div>
+
+<div class="surface-box" style="border-color: var(--status-bad-border);">
+  <h3 class="h6 text-danger mb-2">Hapus Proyek</h3>
+  <form method="POST" action="{{ url_for('projects.project_delete', pid=project.id) }}" onsubmit="return confirm('Yakin ingin menghapus proyek ini beserta seluruh data terkait?')" class="row g-2 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-8"><label class="form-label small">Ketik nama proyek <strong>{{ project.nama }}</strong> untuk konfirmasi:</label><input type="text" name="confirm_name" class="form-control" required></div>
+    <div class="col-md-4"><button type="submit" class="btn-sitex-danger w-100">Hapus Proyek Permanen</button></div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const AHSP_MAP = {
+  {% for a in ahsp_list %}
+  "{{ a.kode }}": {uraian: {{ a.uraian|tojson }}, satuan: {{ a.satuan|tojson }}, harga: {{ a.harga_satuan }}},
+  {% endfor %}
+};
+function pickAhspTab(kode){
+  const item = AHSP_MAP[kode];
+  if(!item) return;
+  document.getElementById('tabUraian').value = item.uraian;
+  document.getElementById('tabSat').value = item.satuan;
+  document.getElementById('tabHarga').value = item.harga;
+  calcTabRab();
+}
+function calcTabRab(){
+  const vEl = document.getElementById('tabVol');
+  const hEl = document.getElementById('tabHarga');
+  const out = document.getElementById('tabTotPrev');
+  if(!vEl || !hEl || !out) return;
+  const tot = Math.round((parseFloat(vEl.value || 0) || 0) * (parseFloat(hEl.value || 0) || 0));
+  out.textContent = 'Rp ' + tot.toLocaleString('id-ID');
+}
+calcTabRab();
+</script>
+{% endblock %}

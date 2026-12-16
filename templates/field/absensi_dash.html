@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Absensi Pekerja Lapangan — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Absensi Pekerja Lapangan</h1>
+    <p class="page-subtitle">Catat kehadiran harian pekerja lengkap dengan foto dan lokasi GPS.</p>
+  </div>
+  {% if not current_user.is_read_only %}
+  <a href="{{ url_for('field.absensi_form') }}" class="btn-sitex">{{ icon('camera', 16) }} Catat Absensi Baru</a>
+  {% endif %}
+</div>
+
+<div class="metric-grid mb-4">
+  <div class="metric-item">
+    <div class="metric-label">Total Absensi</div>
+    <div class="metric-value tabular-nums">{{ stats.total }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Hadir Hari Ini</div>
+    <div class="metric-value tabular-nums text-success">{{ stats.today }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Pekerja Tercatat</div>
+    <div class="metric-value tabular-nums">{{ stats.workers }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Absensi Terakhir</div>
+    <div class="metric-value tabular-nums">{{ stats.last.time[:5] if stats.last else '-' }}</div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <a href="{{ url_for('field.absensi_form') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('camera', 20) }}<h2 class="h6 fw-bold mb-0">Absensi Baru</h2></div>
+        <p class="small text-muted mb-0">Ambil foto pekerja di lokasi proyek secara cepat lewat kamera.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('field.absensi_admin') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('users', 20) }}<h2 class="h6 fw-bold mb-0">Riwayat Absensi</h2></div>
+        <p class="small text-muted mb-0">Lihat foto kehadiran harian, lokasi GPS, dan ekspor file Excel.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('field.absensi_rekap') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('doc', 20) }}<h2 class="h6 fw-bold mb-0">Rekap Bulanan</h2></div>
+        <p class="small text-muted mb-0">Ringkasan jumlah hari hadir, izin, sakit, dan pulang per pekerja.</p>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}

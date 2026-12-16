@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Ringkasan Jadwal Proyek — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('engineering.pm_index') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Jadwal &amp; Kurva-S</a></div>
+    <h1>Ringkasan Deviasi Jadwal</h1>
+    <p class="page-subtitle">Status keterlambatan atau percepatan progres terhadap bobot rencana.</p>
+  </div>
+</div>
+
+<div class="surface-box">
+  <form method="GET" class="row g-2 align-items-center">
+    <div class="col-md-3"><label for="projSel" class="form-label mb-0 fw-semibold">Pilih Proyek:</label></div>
+    <div class="col-md-9">
+      <select id="projSel" name="project_id" class="form-select" onchange="this.form.submit()">
+        {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if project and p.id==project.id }}>{{ p.nama }}</option>{% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+
+{% if project and tasks %}
+<div class="metric-grid">
+  <div class="metric-item">
+    <div class="metric-label">Jumlah Pekerjaan</div>
+    <div class="metric-value tabular-nums">{{ tasks|length }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Total Bobot</div>
+    <div class="metric-value tabular-nums">{{ "%.2f"|format(total_weight) }}%</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Progres Aktual</div>
+    <div class="metric-value tabular-nums">{{ "%.2f"|format(total_actual) }}%</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Status Jadwal</div>
+    <div class="metric-value" style="font-size:1.1rem;">{{ status }}</div>
+    <div class="metric-meta">{{ summary_text }}</div>
+  </div>
+</div>
+{% else %}
+<div class="surface-box">
+  {{ empty_state('Belum ada data pekerjaan pada proyek ini.', 'Buka Detail Proyek', url_for('projects.project_detail', pid=project.id, tab='jadwal') if project else url_for('projects.projects_list')) }}
+</div>
+{% endif %}
+{% endblock %}

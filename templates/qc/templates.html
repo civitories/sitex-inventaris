@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Template Checklist QC — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('qc.qc_hub') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Kembali ke QC</a></div>
+    <h1>Template Checklist QC</h1>
+    <p class="page-subtitle">Unduh formulir checklist kosong dalam format PDF atau cetak untuk digunakan di lapangan.</p>
+  </div>
+</div>
+
+{% for code, tpl in qc_templates.items() %}
+<div class="surface-box">
+  <div class="surface-header">
+    <div>
+      <h2 class="surface-title"><code>{{ code }}</code> — {{ tpl.name }}</h2>
+      <div class="small text-muted">Kategori: {{ tpl.category }}</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('qc.qc_blank_pdf', form_code=code) }}" class="btn-sitex btn-sm-touch">{{ icon('download', 16) }} Download PDF Kosong</a>
+      <a href="{{ url_for('qc.qc_blank_print', form_code=code) }}" target="_blank" class="btn-sitex-secondary btn-sm-touch">Cetak</a>
+    </div>
+  </div>
+  <ul class="small text-muted mb-0" style="line-height:1.7;">
+    {% for it in tpl['items'] %}<li>{{ it.text if it is mapping else it }}</li>{% endfor %}
+  </ul>
+</div>
+{% endfor %}
+{% endblock %}

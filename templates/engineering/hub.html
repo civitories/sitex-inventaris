@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import term_tip %}
+{% block title %}Engineering &amp; Jadwal Proyek — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Engineering &amp; Jadwal Proyek</h1>
+    <p class="page-subtitle">Kalkulator teknis standar SNI, pelacakan progres per tahapan {{ term_tip('WBS (Work Breakdown Structure) membagi pekerjaan konstruksi menjadi tahapan dan item terukur.') }}, Gantt chart, dan Kurva-S.</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <a href="{{ url_for('engineering.menu_kalkulator') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('calc', 20) }}<h2 class="h6 fw-bold mb-0">Kalkulator Teknik SNI</h2></div>
+        <p class="small text-muted mb-0">15 kalkulator struktur beton, pembesian, volume galian, finishing, dan sketsa teknis otomatis.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('engineering.tracker_pekerjaan') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('check', 20) }}<h2 class="h6 fw-bold mb-0">Tracker Pekerjaan</h2></div>
+        <p class="small text-muted mb-0">Catat bobot dan progres persentase lapangan per tahapan pekerjaan proyek.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('engineering.pm_index') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('chart', 20) }}<h2 class="h6 fw-bold mb-0">Jadwal &amp; Kurva-S</h2></div>
+        <p class="small text-muted mb-0">Kelola jadwal kerja, Gantt chart, dan perbandingan Kurva-S rencana vs realisasi.</p>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}

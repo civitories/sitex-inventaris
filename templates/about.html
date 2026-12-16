@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero-info">
+  <h1 class="h3 mb-1"><i class="bi bi-info-circle"></i> About {{ app_name }}</h1>
+  <p class="mb-0">
+    <b>{{ app_full_name }}</b><br>
+    Smart Construction &amp; Warehouse Management &bull; Kelompok 5 Anggota Teknik Sipil UNMUL &bull; Retro Web Edition
+  </p>
+</div>
+
+<div class="card-custom">
+  <h2 class="section-title h5">Tim Pengembang {{ app_name }} (5 Anggota) — Teknik Sipil UNMUL</h2>
+  <div class="row g-3 mt-1">
+    <div class="col-md-6">
+      <div class="retro-window-cream h-100">
+        <div class="retro-titlebar">
+          <span>01 &bull; PROJECT LEADER</span>
+          <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 class="h5 mb-1 fw-bold">Aldy Feryangsa Aly</h3>
+          <div style="font-size:0.82rem;font-weight:700;color:#523B92;margin-bottom:8px;">NIM. 2409026030</div>
+          <p style="font-size:0.84rem;margin:0;">
+            <b>Pembagian Tugas:</b> Project Leader, Arsitektur Sistem &amp; Modul Project Manager / RAB — Koordinasi tim, perancangan alur terintegrasi, Master Proyek, Jadwal &amp; Kurva-S, serta RAB &amp; Biaya.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="retro-window-cream h-100">
+        <div class="retro-titlebar">
+          <span>02 &bull; ENGINEERING</span>
+          <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 class="h5 mb-1 fw-bold">Rafliandra Mirza Ardinova</h3>
+          <div style="font-size:0.82rem;font-weight:700;color:#523B92;margin-bottom:8px;">NIM. 2409026013</div>
+          <p style="font-size:0.84rem;margin:0;">
+            <b>Pembagian Tugas:</b> Engineering &amp; Kalkulator Teknik Konstruksi — Pengembangan Kalkulator Struktur/Beton/Pembesian, optimasi Cutting Stock, sketsa SVG skematik, dan Tracker Progres Pekerjaan.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="retro-window-cream h-100">
+        <div class="retro-titlebar">
+          <span>03 &bull; WAREHOUSE</span>
+          <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 class="h5 mb-1 fw-bold">Nadira Juliana</h3>
+          <div style="font-size:0.82rem;font-weight:700;color:#523B92;margin-bottom:8px;">NIM. 2409026001</div>
+          <p style="font-size:0.84rem;margin:0;">
+            <b>Pembagian Tugas:</b> Warehouse, Inventaris Material &amp; Manajemen Peralatan — Pengembangan modul Gudang Material, transaksi stok, Low-Stock Alert, Material Request, QR Code, Peminjaman Alat, dan Kalkulator Inventaris.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="retro-window-cream h-100">
+        <div class="retro-titlebar">
+          <span>04 &bull; QUALITY CONTROL</span>
+          <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 class="h5 mb-1 fw-bold">Haikal</h3>
+          <div style="font-size:0.82rem;font-weight:700;color:#523B92;margin-bottom:8px;">NIM. 2409026036</div>
+          <p style="font-size:0.84rem;margin:0;">
+            <b>Pembagian Tugas:</b> Quality Control (QC), NCR &amp; Manajemen Dokumen — Pengembangan Form Inspeksi QC, ekspor PDF ReportLab, Non-Conformance Report (NCR), Laporan Proyek, dan Arsip Dokumen berversi.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-12">
+      <div class="retro-window-cream mb-0">
+        <div class="retro-titlebar">
+          <span>05 &bull; UI/UX RETRO WEB &amp; SECURITY SYSTEM</span>
+          <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+        </div>
+        <div style="padding:16px;">
+          <h3 class="h5 mb-1 fw-bold">Aninda Nurrizki Lutfieta</h3>
+          <div style="font-size:0.82rem;font-weight:700;color:#523B92;margin-bottom:8px;">NIM. 2509026024</div>
+          <p style="font-size:0.84rem;margin:0;">
+            <b>Pembagian Tugas:</b> UI/UX Retro Web Design, Operasional Lapangan &amp; Sistem Keamanan — Perancangan antarmuka tema Retro Web, modul Absensi, Tenaga Kerja, Prakiraan Cuaca, serta keamanan akun &amp; sistem langganan.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card-custom">
+  <h2 class="section-title h5">Paket Langganan ({{ subscription_price_idr|rupiah }}/bulan)</h2>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <p style="color:var(--retro-teal-ink);font-weight:700;">MODE BACA SAJA (Saat Masa Aktif Habis)</p>
+      <ul class="small mb-0" style="line-height:1.8;">
+        <li>Semua data proyek, RAB, laporan, foto, dan temuan tetap tersimpan aman</li>
+        <li>Tetap bisa melihat seluruh data proyek dan Kurva-S</li>
+        <li>Ekspor Excel dan PDF tetap tersedia kapan saja</li>
+      </ul>
+    </div>
+    <div class="col-md-6">
+      <p style="color:var(--retro-orange-ink);font-weight:700;">LANGGANAN PENUH ({{ subscription_price_idr|rupiah }}/bulan)</p>
+      <ul class="small mb-0" style="line-height:1.8;">
+        <li>Master Proyek, RAB + AHSP, Ekspor Excel/PDF, &amp; Kalkulator SNI</li>
+        <li>Jadwal Gantt Chart, Kurva-S, Laporan Harian Kamera + Draft Otomatis</li>
+        <li>Quality Control, NCR, Material Gudang, MR, Peminjaman Alat &amp; Absensi</li>
+        <li>Keamanan 1 akun aktif per 1 perangkat + Audit Log</li>
+      </ul>
+    </div>
+  </div>
+  <div class="mt-3">
+    <a href="{{ url_for('billing.pricing') }}" class="btn-sitex">
+      <i class="bi bi-star-fill"></i> Lihat Paket Langganan ({{ subscription_price_idr|rupiah }})
+    </a>
+  </div>
+</div>
+{% endblock %}

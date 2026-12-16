@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ ncr.judul or 'Detail Temuan' }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('qc.qc_ncr_list') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Daftar Temuan</a></div>
+    <h1>{{ ncr.judul or 'Detail Temuan Lapangan' }}</h1>
+    <p class="page-subtitle">
+      Proyek: {{ project.nama if project else '-' }} &bull;
+      Kategori: {{ ncr.kategori or 'Lainnya' }} &bull;
+      Prioritas: {{ ncr.prioritas or 'Sedang' }}
+    </p>
+  </div>
+  <span class="badge-status {{ 'badge-ok' if ncr.status=='SELESAI' else ('badge-warn' if ncr.status=='PROSES' else 'badge-bad') }}">{{ ncr.status }}</span>
+</div>
+
+<div class="surface-box">
+  <div class="mb-2"><strong>Deskripsi Temuan:</strong></div>
+  <p class="mb-2" style="white-space:pre-line;">{{ ncr.deskripsi }}</p>
+  {% if insp %}
+  <p class="mb-2 small"><strong>Terkait Inspeksi QC:</strong> <a href="{{ url_for('qc.qc_detail', inspection_id=insp.id) }}">{{ insp.doc_number or insp.form_code }}</a></p>
+  {% endif %}
+  {% if ncr.photo or ncr.bukti_perbaikan %}
+  <div class="row g-3 mt-2">
+    {% if ncr.photo %}
+    <div class="col-md-6">
+      <div class="small fw-semibold text-muted mb-1">Foto Temuan Awal</div>
+      <img src="{{ url_for('dashboard.serve_private_upload', bucket='ncr', filename=ncr.photo) }}" class="img-fluid rounded border" style="max-height:300px;" alt="Foto temuan awal">
+    </div>
+    {% endif %}
+    {% if ncr.bukti_perbaikan %}
+    <div class="col-md-6">
+      <div class="small fw-semibold text-muted mb-1">Foto Bukti Perbaikan</div>
+      <img src="{{ url_for('dashboard.serve_private_upload', bucket='ncr', filename=ncr.bukti_perbaikan) }}" class="img-fluid rounded border" style="max-height:300px;" alt="Foto bukti perbaikan">
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if not current_user.is_read_only %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('check', 18) }} Update Tindak Lanjut Temuan</h2>
+  </div>
+  <form method="POST" action="{{ url_for('qc.qc_ncr_update', nid=ncr.id) }}" enctype="multipart/form-data" class="row g-3" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3">
+      <label class="form-label">PIC Penanganan</label>
+      <input type="text" name="pic" class="form-control" value="{{ ncr.pic or '' }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Tenggat</label>
+      <input type="date" name="tenggat" class="form-control" value="{{ ncr.tenggat or '' }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-select">
+        {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if ncr.status==s }}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Foto Bukti Perbaikan</label>
+      <input type="file" name="bukti" class="form-control" accept="image/jpeg,image/png,image/webp" capture="environment">
+    </div>
+    <div class="col-12 d-flex justify-content-end">
+      <button type="submit" class="btn-sitex">{{ icon('check', 16) }} Simpan Perubahan</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

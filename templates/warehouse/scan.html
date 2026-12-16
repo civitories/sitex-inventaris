@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Scan QR Material Gudang — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <a href="{{ url_for('warehouse.wh_hub') }}" class="btn-sitex-secondary btn-sm-touch mb-2">&larr; Gudang</a>
+    <h1>Scan QR Material Gudang</h1>
+    <p class="page-subtitle">Arahkan kamera HP ke stiker QR material atau masukkan kode secara manual untuk cek stok dan catat transaksi masuk/keluar.</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="surface-box h-100">
+      <div class="surface-header">
+        <h2 class="surface-title"><i class="bi bi-qr-code-scan"></i> Kamera &amp; Pemindai QR</h2>
+        <button type="button" id="btnToggleCam" class="btn-sitex btn-sm-touch"><i class="bi bi-camera-video-fill"></i> Mulai Kamera</button>
+      </div>
+
+      <div class="mx-auto mb-3 bg-dark rounded overflow-hidden position-relative" style="max-width:420px;aspect-ratio:4/3;">
+        <video id="qrVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;"></video>
+        <canvas id="qrCanvas" class="d-none"></canvas>
+        <div id="qrCamStatus" class="position-absolute bottom-0 start-0 w-100 px-2 py-1 text-white small text-center" style="background:rgba(18,18,46,0.78);">
+          Klik "Mulai Kamera" atau unggah foto QR / ketik kode di bawah.
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label small fw-semibold" for="qrPhotoFile">Atau pindai dari Foto QR (Kamera HP / Galeri):</label>
+        <input type="file" id="qrPhotoFile" class="form-control form-control-sm" accept="image/*" capture="environment">
+      </div>
+
+      <form id="manualLookupForm" class="row g-2 align-items-end">
+        <div class="col-8">
+          <label class="form-label small fw-semibold" for="manualQrInput">Cari Kode / Scan Manual</label>
+          <input type="text" id="manualQrInput" class="form-control" placeholder="Kode material, ID, atau isi QR SiteX|MAT|...">
+        </div>
+        <div class="col-4">
+          <button type="submit" class="btn-sitex-secondary w-100"><i class="bi bi-search"></i> Cek Kode</button>
+        </div>
+      </form>
+      <div id="scanFeedback" class="small mt-2"></div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="surface-box h-100">
+      <div class="surface-header">
+        <h2 class="surface-title"><i class="bi bi-box-seam"></i> Hasil Pemindaian Material</h2>
+      </div>
+
+      <div id="matPlaceholder" class="text-center text-muted py-5 small">
+        Belum ada QR material yang dipindai. Hasil stok &amp; form transaksi cepat akan muncul di sini.
+      </div>
+
+      <div id="matResultCard" class="d-none">
+        <div class="p-3 border rounded mb-3" style="background:var(--bg-subtle);border-color:var(--border) !important;">
+          <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+            <div>
+              <div class="small text-muted">Kode: <code id="resMatCode">-</code> &bull; <span id="resMatCat">-</span></div>
+              <h3 class="h5 fw-bold mb-1" id="resMatName">-</h3>
+              <div class="small text-muted">Lokasi: <span id="resMatLoc">-</span></div>
+            </div>
+            <div id="resMatBadge"></div>
+          </div>
+          <div class="row g-2 mt-2">
+            <div class="col-6">
+              <div class="small text-muted">Stok Tersedia</div>
+              <div class="h4 fw-bold tabular-nums mb-0"><span id="resMatStock">0</span> <span class="fs-6 fw-normal" id="resMatUnit"></span></div>
+            </div>
+            <div class="col-6">
+              <div class="small text-muted">Batas Minimum</div>
+              <div class="h5 fw-bold tabular-nums mb-0"><span id="resMatMin">0</span> <span class="fs-6 fw-normal" id="resMatUnit2"></span></div>
+            </div>
+          </div>
+          <div class="mt-2">
+            <a id="resDetailLink" href="#" class="btn-sitex-secondary btn-sm-touch">Buka Kartu Stok Lengkap &rarr;</a>
+          </div>
+        </div>
+
+        {% if can_mutate %}
+        <form id="quickTxForm" method="POST" action="#">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="fw-bold small mb-2"><i class="bi bi-arrow-left-right"></i> Catat Transaksi Cepat</div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Jenis</label>
+              <select name="type" class="form-select form-select-sm">
+                <option value="keluar">Keluar (Pakai Proyek)</option>
+                <option value="masuk">Masuk (Tambah Stok)</option>
+                <option value="retur">Retur ke Gudang</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Jumlah *</label>
+              <input type="number" step="any" min="0.0001" name="qty" class="form-control form-control-sm" value="1" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small">Proyek Tujuan (Opsional)</label>
+              <select name="project_id" class="form-select form-select-sm">
+                <option value="">-- Umum / Gudang --</option>
+                {% for p in projects %}
+                <option value="{{ p.id }}" {{ 'selected' if last_project_id and last_project_id == p.id }}>{{ p.nama }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label small">Catatan</label>
+              <input type="text" name="note" class="form-control form-control-sm" placeholder="Contoh: Pengambilan via QR Scanner">
+            </div>
+            <div class="col-12 mt-2">
+              <button type="submit" class="btn-sitex w-100">Simpan Transaksi Stok</button>
+            </div>
+          </div>
+        </form>
+        {% else %}
+        <div class="alert alert-warning small mb-0">
+          Mode baca saja / peran Anda tidak memiliki izin mencatat transaksi stok.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+(function(){
+  const video = document.getElementById('qrVideo');
+  const canvas = document.getElementById('qrCanvas');
+  const btnCam = document.getElementById('btnToggleCam');
+  const statusEl = document.getElementById('qrCamStatus');
+  const feedbackEl = document.getElementById('scanFeedback');
+  const photoInp = document.getElementById('qrPhotoFile');
+  const manualForm = document.getElementById('manualLookupForm');
+  const manualInp = document.getElementById('manualQrInput');
+  const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+  let stream = null;
+  let scanTimer = null;
+  let detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+  let lastCode = '';
+  let lastScanAt = 0;
+
+  function setFeedback(msg, isError){
+    feedbackEl.className = 'small mt-2 ' + (isError ? 'text-danger fw-semibold' : 'text-success fw-semibold');
+    feedbackEl.textContent = msg;
+  }
+
+  function renderMaterial(mat){
+    document.getElementById('matPlaceholder').classList.add('d-none');
+    document.getElementById('matResultCard').classList.remove('d-none');
+    document.getElementById('resMatCode').textContent = mat.code || '-';
+    document.getElementById('resMatCat').textContent = mat.category || 'Umum';
+    document.getElementById('resMatName').textContent = mat.name;
+    document.getElementById('resMatLoc').textContent = mat.location || '-';
+    document.getElementById('resMatStock').textContent = mat.stock;
+    document.getElementById('resMatMin').textContent = mat.min_stock;
+    document.getElementById('resMatUnit').textContent = mat.unit;
+    document.getElementById('resMatUnit2').textContent = mat.unit;
+    document.getElementById('resDetailLink').href = mat.detail_url;
+    const badgeEl = document.getElementById('resMatBadge');
+    badgeEl.innerHTML = mat.is_low_stock
+      ? '<span class="badge-status badge-bad">Stok Menipis</span>'
+      : '<span class="badge-status badge-ok">Stok Aman</span>';
+    const txForm = document.getElementById('quickTxForm');
+    if (txForm) txForm.action = mat.tx_url;
+  }
+
+  async function lookupCode(code){
+    const cleaned = (code || '').trim();
+    if (!cleaned) return;
+    setFeedback('Mencari data material...', false);
+    try {
+      const resp = await fetch('/warehouse/api/qr-lookup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({ code: cleaned })
+      });
+      const json = await resp.json();
+      if (!resp.ok || !json.success) {
+        setFeedback((json && json.message) || 'Material tidak ditemukan.', true);
+        return;
+      }
+      renderMaterial(json.material);
+      setFeedback('Material ditemukan: ' + json.material.name, false);
+    } catch(e) {
+      setFeedback('Gagal menghubungi server lookup QR.', true);
+    }
+  }
+
+  async function scanFrame(){
+    if (!stream || video.readyState < 2) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    let decoded = null;
+    if (detector) {
+      try {
+        const codes = await detector.detect(canvas);
+        if (codes && codes.length) decoded = codes[0].rawValue;
+      } catch(e) {}
+    }
+    if (!decoded && typeof window.jsQR === 'function') {
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const qr = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+      if (qr && qr.data) decoded = qr.data;
+    }
+    if (decoded) {
+      const now = Date.now();
+      if (decoded !== lastCode || (now - lastScanAt) > 3000) {
+        lastCode = decoded;
+        lastScanAt = now;
+        manualInp.value = decoded;
+        lookupCode(decoded);
+      }
+    }
+  }
+
+  function stopCamera(){
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    btnCam.innerHTML = '<i class="bi bi-camera-video-fill"></i> Mulai Kamera';
+    statusEl.textContent = 'Kamera dimatikan.';
+  }
+
+  async function startCamera(){
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      video.srcObject = stream;
+      btnCam.innerHTML = '<i class="bi bi-stop-circle-fill"></i> Hentikan Kamera';
+      statusEl.textContent = 'Kamera aktif — arahkan ke QR Code material.';
+      scanTimer = setInterval(scanFrame, 300);
+    } catch(e) {
+      statusEl.textContent = 'Kamera tidak dapat diakses. Gunakan unggah foto QR atau cari manual.';
+    }
+  }
+
+  btnCam.addEventListener('click', function(){
+    if (stream) stopCamera();
+    else startCamera();
+  });
+
+  photoInp.addEventListener('change', function(){
+    const file = photoInp.files && photoInp.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = async function(){
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      let decoded = null;
+      if (detector) {
+        try {
+          const res = await detector.detect(canvas);
+          if (res && res.length) decoded = res[0].rawValue;
+        } catch(e) {}
+      }
+      if (!decoded && typeof window.jsQR === 'function') {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const qr = window.jsQR(imgData.data, imgData.width, imgData.height);
+        if (qr && qr.data) decoded = qr.data;
+      }
+      if (decoded) {
+        manualInp.value = decoded;
+        lookupCode(decoded);
+      } else {
+        setFeedback('QR Code tidak terbaca pada gambar. Coba foto lebih jelas atau ketik kode manual.', true);
+      }
+    };
+    img.src = URL.createObjectURL(file);
+  });
+
+  manualForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    lookupCode(manualInp.value);
+  });
+})();
+</script>
+{% endblock %}

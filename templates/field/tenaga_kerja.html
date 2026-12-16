@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Arsip Tenaga Kerja — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Arsip Tenaga Kerja</h1>
+    <p class="page-subtitle">Database pekerja, tukang, mandor, dan status keaktifan di proyek.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('field.tenaga_kerja_export') }}" class="btn-sitex-secondary">{{ icon('download', 16) }} Ekspor Excel</a>
+    {% if not current_user.is_read_only %}
+    <a href="{{ url_for('field.tenaga_kerja_form') }}" class="btn-sitex">{{ icon('plus', 16) }} Tambah Personil</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="surface-box">
+  {% if workers %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Nama</th>
+          <th>ID Pekerja</th>
+          <th class="num">Umur</th>
+          <th>Jabatan</th>
+          <th>Status Kerja</th>
+          <th>Keaktifan</th>
+          <th class="num" style="width:150px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for w in workers %}
+        <tr>
+          <td class="fw-semibold">{{ w.nama }}</td>
+          <td><code>{{ w.id_pekerja }}</code></td>
+          <td class="num tabular-nums">{{ w.umur }}</td>
+          <td>{{ w.jabatan }}</td>
+          <td>{{ w.status_kerja }}</td>
+          <td><span class="badge-status {{ 'badge-ok' if w.keaktifan=='Aktif' else 'badge-bad' }}">{{ w.keaktifan }}</span></td>
+          <td class="num">
+            {% if not current_user.is_read_only %}
+            <div class="d-inline-flex gap-1">
+              <a href="{{ url_for('field.tenaga_kerja_form', wid=w.id) }}" class="btn-sitex-secondary btn-sm-touch">Edit</a>
+              <form action="{{ url_for('field.tenaga_kerja_delete', wid=w.id) }}" method="POST" class="d-inline" data-confirm="Hapus data personil '{{ w.nama }}'?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-sitex-danger btn-sm-touch">Hapus</button>
+              </form>
+            </div>
+            {% else %}
+              <span class="small text-muted">-</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada data tenaga kerja terdaftar.', 'Tambah Personil Pertama', url_for('field.tenaga_kerja_form') if not current_user.is_read_only else None) }}
+  {% endif %}
+</div>
+{% endblock %}

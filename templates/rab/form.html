@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import term_tip %}
+{% block title %}{{ 'Edit Item RAB' if item else 'Tambah Item RAB' }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2">
+      <a href="{{ url_for('rab.rab_index', project_id=project.id) }}" class="btn-sitex-secondary btn-sm-touch">
+        &larr; Kembali ke RAB
+      </a>
+    </div>
+    <h1>{{ 'Edit Item RAB' if item else 'Tambah Item RAB' }}</h1>
+    <p class="page-subtitle">Proyek: <strong>{{ project.nama }}</strong> {{ term_tip('Volume dikalikan harga satuan akan otomatis menjadi total anggaran item.') }}</p>
+  </div>
+</div>
+
+<div class="surface-box" style="max-width:860px;">
+  {% if ahsp_list and not item %}
+  <div class="mb-4 p-3 border rounded" style="background:var(--bg-subtle);border-color:var(--border) !important;">
+    <label for="ahspSelect" class="form-label d-flex align-items-center gap-1">
+      Isi Cepat dari Referensi AHSP (Opsional)
+      {{ term_tip('AHSP adalah Analisa Harga Satuan Pekerjaan standar konstruksi.') }}
+    </label>
+    <select id="ahspSelect" class="form-select" onchange="applyAhsp()">
+      <option value="">-- Pilih pekerjaan standar AHSP --</option>
+      {% for a in ahsp_list %}
+      <option value="{{ a.id }}" data-kode="{{ a.kode }}" data-uraian="{{ a.uraian }}" data-satuan="{{ a.satuan }}" data-harga="{{ a.harga_satuan }}">
+        [{{ a.kode }}] {{ a.uraian }} — {{ a.harga_satuan|rupiah }}/{{ a.satuan }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endif %}
+
+  <form method="POST" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label for="fKode" class="form-label">Kode Pekerjaan</label>
+        <input type="text" id="fKode" name="kode" class="form-control" placeholder="Contoh: A.1.1" value="{{ item.kode if item else '' }}">
+      </div>
+      <div class="col-md-8">
+        <label for="fUraian" class="form-label">Uraian Pekerjaan <span class="text-danger">*</span></label>
+        <input type="text" id="fUraian" name="uraian" class="form-control" required placeholder="Contoh: Cor Beton Sloof K-225" value="{{ item.uraian if item else '' }}">
+      </div>
+      <div class="col-md-3">
+        <label for="fVol" class="form-label">Volume <span class="text-danger">*</span> {{ term_tip('Jumlah atau kuantitas pekerjaan.') }}</label>
+        <input type="number" step="any" min="0" id="fVol" name="volume" class="form-control tabular-nums" required value="{{ item.volume if item else 1 }}" oninput="calcTotal()">
+      </div>
+      <div class="col-md-3">
+        <label for="fSat" class="form-label">Satuan <span class="text-danger">*</span></label>
+        <input type="text" id="fSat" name="satuan" class="form-control" required placeholder="m3, m2, kg, ls" value="{{ item.satuan if item else 'm³' }}">
+      </div>
+      <div class="col-md-3">
+        <label for="fHarga" class="form-label">Harga Satuan (Rp) <span class="text-danger">*</span></label>
+        <input type="number" step="any" min="0" id="fHarga" name="harga_satuan" class="form-control tabular-nums" required value="{{ item.harga_satuan if item else 0 }}" oninput="calcTotal()">
+      </div>
+      <div class="col-md-3">
+        <label for="fRealisasi" class="form-label">Realisasi (Rp)</label>
+        <input type="number" step="any" min="0" id="fRealisasi" name="realisasi" class="form-control tabular-nums" value="{{ item.realisasi if item else 0 }}">
+      </div>
+      <div class="col-12">
+        <div class="p-3 border rounded d-flex justify-content-between align-items-center" style="background:var(--bg-subtle);border-color:var(--border) !important;">
+          <span class="small text-muted">Estimasi Total Anggaran Item</span>
+          <strong id="previewTotal" class="tabular-nums fs-5">Rp 0</strong>
+        </div>
+      </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-end gap-2">
+      <a href="{{ url_for('rab.rab_index', project_id=project.id) }}" class="btn-sitex-secondary">Batal</a>
+      <button type="submit" class="btn-sitex">{{ icon('check', 16) }} Simpan Item RAB</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function calcTotal(){
+  const v = parseFloat(document.getElementById('fVol').value || 0);
+  const h = parseFloat(document.getElementById('fHarga').value || 0);
+  const tot = Math.round(v * h);
+  document.getElementById('previewTotal').textContent = 'Rp ' + tot.toLocaleString('id-ID');
+}
+function applyAhsp(){
+  const sel = document.getElementById('ahspSelect');
+  const opt = sel.options[sel.selectedIndex];
+  if(!opt || !opt.value) return;
+  document.getElementById('fKode').value = opt.dataset.kode || '';
+  document.getElementById('fUraian').value = opt.dataset.uraian || '';
+  document.getElementById('fSat').value = opt.dataset.satuan || '';
+  document.getElementById('fHarga').value = opt.dataset.harga || '0';
+  calcTotal();
+}
+calcTotal();
+</script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Manajemen Langganan — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Manajemen Langganan &amp; Tagihan</h1>
+    <p class="page-subtitle">Pantau status langganan user dan konfirmasi transaksi manual jika diperlukan.</p>
+  </div>
+</div>
+
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('users', 18) }} Status Langganan User</h2>
+  </div>
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th class="num" style="width:52px;">ID</th>
+          <th>Username</th>
+          <th>Nama</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Berlaku Sampai</th>
+          <th class="num">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="num tabular-nums">{{ u.id }}</td>
+          <td><strong>{{ u.username }}</strong></td>
+          <td>{{ u.nama_lengkap or '-' }}</td>
+          <td><span class="badge-status badge-neutral">{{ u.role }}</span></td>
+          <td>
+            {% if u.subscription_status == 'active' or u.role == 'admin' %}
+              <span class="badge-status badge-ok">{{ u.subscription_status or 'active' }}</span>
+            {% else %}
+              <span class="badge-status badge-warn">{{ u.subscription_status or 'inactive' }}</span>
+            {% endif %}
+          </td>
+          <td class="tabular-nums">{{ u.premium_until or '-' }}</td>
+          <td class="num">
+            {% if u.role != 'admin' %}
+            <form method="POST" action="{{ url_for('admin.admin_subscriptions_toggle', uid=u.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="{{ 'btn-sitex-danger' if u.subscription_status=='active' else 'btn-sitex' }} btn-sm-touch">
+                {{ 'Cabut' if u.subscription_status=='active' else 'Aktifkan 30 Hari' }}
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('card', 18) }} Tagihan Terbaru</h2>
+  </div>
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>User</th>
+          <th class="num">Nominal</th>
+          <th>Bukti / Ref</th>
+          <th>Status</th>
+          <th>Dibuat</th>
+          <th class="num">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td><code>{{ p.order_id }}</code></td>
+          <td>{{ p.username }}</td>
+          <td class="num tabular-nums">{{ p.amount|rupiah }}</td>
+          <td class="small">{{ p.external_ref or '-' }}</td>
+          <td>
+            <span class="badge-status {{ 'badge-ok' if p.status == 'PAID' else 'badge-warn' }}">{{ p.status }}</span>
+          </td>
+          <td class="tabular-nums">{{ p.created_at }}</td>
+          <td class="num">
+            {% if p.status == 'PENDING' %}
+            <form method="POST" action="{{ url_for('admin.admin_confirm_payment', order_id=p.order_id) }}" class="d-inline" data-confirm="Konfirmasi tagihan {{ p.order_id }} sudah lunas?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn-sitex btn-sm-touch">Konfirmasi Lunas</button>
+            </form>
+            {% else %}
+            <span class="small text-muted">-</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">Belum ada transaksi.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

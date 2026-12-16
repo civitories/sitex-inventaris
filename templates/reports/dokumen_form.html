@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Upload Dokumen Baru — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('reports.dokumen_dashboard') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Daftar Dokumen</a></div>
+    <h1>Upload Dokumen Baru</h1>
+    <p class="page-subtitle">Unggah gambar kerja, kontrak, RAB, atau spesifikasi teknis proyek.</p>
+  </div>
+</div>
+
+<div class="surface-box" style="max-width:860px;">
+  <form method="POST" enctype="multipart/form-data" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Judul Dokumen <span class="text-danger">*</span></label>
+        <input type="text" name="title" class="form-control" required placeholder="Contoh: Gambar Struktur Pondasi Rev-0">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Proyek</label>
+        <select name="project_id" class="form-select">
+          <option value="">-- Umum --</option>
+          {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if last_project_id and last_project_id == p.id }}>{{ p.nama }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Kategori</label>
+        <select name="category" class="form-select">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Uploader <span class="text-danger">*</span></label>
+        <input type="text" name="uploader" class="form-control" value="{{ current_user.username }}" required>
+      </div>
+      <div class="col-12">
+        <label class="form-label">File Dokumen <span class="text-danger">*</span> (PDF, DOCX, XLSX, DWG, Gambar)</label>
+        <input type="file" name="file" class="form-control" required>
+      </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-end gap-2">
+      <a href="{{ url_for('reports.dokumen_dashboard') }}" class="btn-sitex-secondary">Batal</a>
+      <button type="submit" class="btn-sitex">{{ icon('check', 16) }} Upload Dokumen</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

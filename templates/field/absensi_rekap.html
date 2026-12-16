@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Rekap Absensi Bulanan — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('field.absensi_dashboard') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Absensi</a></div>
+    <h1>Rekap Absensi Bulanan</h1>
+    <p class="page-subtitle">Akumulasi hari hadir, izin, sakit, dan pulang per pekerja.</p>
+  </div>
+</div>
+
+<div class="surface-box">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small mb-1">Bulan</label>
+      <input type="month" name="bulan" class="form-control" value="{{ bulan }}">
+    </div>
+    <div class="col-md-5">
+      <label class="form-label small mb-1">Proyek</label>
+      <select name="project_id" class="form-select">
+        <option value="">-- Semua Proyek --</option>
+        {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if project_id==p.id }}>{{ p.nama }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn-sitex w-100">Tampilkan Rekap</button>
+    </div>
+  </form>
+</div>
+
+<div class="surface-box">
+  {% if rekap %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Nama Pekerja</th>
+          <th class="num">Hadir</th>
+          <th class="num">Izin</th>
+          <th class="num">Sakit</th>
+          <th class="num">Pulang</th>
+          <th class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rekap %}
+        <tr>
+          <td class="fw-semibold">{{ r.name }}</td>
+          <td class="num tabular-nums">{{ r.hadir }}</td>
+          <td class="num tabular-nums">{{ r.izin }}</td>
+          <td class="num tabular-nums">{{ r.sakit }}</td>
+          <td class="num tabular-nums">{{ r.pulang }}</td>
+          <td class="num tabular-nums fw-bold">{{ r.total }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Tidak ada data absensi untuk bulan dan proyek terpilih.') }}
+  {% endif %}
+</div>
+{% endblock %}

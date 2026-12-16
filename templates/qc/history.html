@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Riwayat Inspeksi QC — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('qc.qc_hub') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Kembali ke QC</a></div>
+    <h1>Riwayat Inspeksi QC</h1>
+    <p class="page-subtitle">Daftar seluruh pemeriksaan kualitas lapangan dan status persetujuannya.</p>
+  </div>
+  {% if not current_user.is_read_only %}
+  <a href="{{ url_for('qc.qc_form') }}" class="btn-sitex">{{ icon('plus', 16) }} Inspeksi Baru</a>
+  {% endif %}
+</div>
+
+<div class="surface-box">
+  <form method="GET" class="row g-2">
+    <div class="col-md-3">
+      <label class="form-label small mb-1">Kata Kunci</label>
+      <input type="text" name="q" class="form-control" placeholder="Cari proyek, lokasi..." value="{{ q }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small mb-1">Proyek</label>
+      <select name="project_id" class="form-select">
+        <option value="">-- Semua Proyek --</option>
+        {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if project_id==p.id }}>{{ p.nama }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Dari Tanggal</label>
+      <input type="date" name="date_from" class="form-control" value="{{ date_from }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Sampai</label>
+      <input type="date" name="date_to" class="form-control" value="{{ date_to }}">
+    </div>
+    <div class="col-md-1">
+      <label class="form-label small mb-1">Hasil</label>
+      <select name="result" class="form-select">
+        <option value="">Semua</option>
+        <option value="PASS" {{ 'selected' if result_filter=='PASS' }}>PASS</option>
+        <option value="FAIL" {{ 'selected' if result_filter=='FAIL' }}>FAIL</option>
+      </select>
+    </div>
+    <div class="col-md-1 d-flex align-items-end">
+      <button type="submit" class="btn-sitex w-100">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="surface-box">
+  {% if inspections %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>No. Dokumen</th>
+          <th>Proyek</th>
+          <th>Lokasi</th>
+          <th>Inspector</th>
+          <th>Hasil</th>
+          <th>Status</th>
+          <th class="num" style="width:150px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in inspections %}
+        <tr>
+          <td class="tabular-nums">{{ i.inspection_date|nice_date }}</td>
+          <td><code>{{ i.doc_number or i.form_code }}</code></td>
+          <td>{{ i.project or '-' }}</td>
+          <td>{{ i.location }}</td>
+          <td>{{ i.inspector }}</td>
+          <td><span class="badge-status {{ 'badge-ok' if i.result=='PASS' else 'badge-bad' }}">{{ i.result }}</span></td>
+          <td><span class="badge-status badge-neutral">{{ i.status }}</span></td>
+          <td class="num">
+            <div class="d-inline-flex gap-1">
+              <a href="{{ url_for('qc.qc_detail', inspection_id=i.id) }}" class="btn-sitex-secondary btn-sm-touch">Detail</a>
+              <a href="{{ url_for('qc.qc_download_pdf', inspection_id=i.id) }}" class="btn-sitex-secondary btn-sm-touch">PDF</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada riwayat inspeksi QC untuk filter ini.', 'Isi Inspeksi Pertama', url_for('qc.qc_form') if not current_user.is_read_only else None) }}
+  {% endif %}
+</div>
+{% endblock %}

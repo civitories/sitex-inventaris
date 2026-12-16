@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Catat Absensi Pekerja — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('field.absensi_dashboard') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Absensi</a></div>
+    <h1>Catat Absensi Pekerja</h1>
+    <p class="page-subtitle">Pilih nama pekerja, ambil foto kamera, lalu simpan kehadiran.</p>
+  </div>
+</div>
+
+<div class="surface-box" id="absenFormCard" style="max-width:760px;">
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <label class="form-label">Proyek</label>
+      <select id="projectId" class="form-select">
+        <option value="">-- Umum --</option>
+        {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if last_project_id and last_project_id == p.id }}>{{ p.nama }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Status Kehadiran</label>
+      <select id="statusAbsen" class="form-select">
+        <option value="HADIR">HADIR (Masuk)</option>
+        <option value="PULANG">PULANG</option>
+        <option value="IZIN">IZIN</option>
+        <option value="SAKIT">SAKIT</option>
+      </select>
+    </div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Pilih dari Arsip Pekerja</label>
+    <select id="workerId" class="form-select" onchange="syncName()">
+      <option value="">-- Pilih dari arsip --</option>
+      {% for w in workers %}<option value="{{ w.id }}" data-nama="{{ w.nama }}">{{ w.id_pekerja }} — {{ w.nama }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Nama Pekerja <span class="text-danger">*</span></label>
+    <input type="text" id="name" class="form-control" placeholder="Nama lengkap pekerja">
+  </div>
+
+  <div class="mx-auto mb-3 bg-dark rounded overflow-hidden position-relative" style="max-width:400px;aspect-ratio:3/4;">
+    <video id="camera" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+    <canvas id="canvas" style="display:none"></canvas>
+    <div id="camErr" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center text-white small p-3 text-center">Mengaktifkan kamera...</div>
+  </div>
+  <button id="captureBtn" type="button" class="btn-sitex w-100 mb-3">{{ icon('camera', 18) }} Ambil Foto dari Kamera</button>
+  <div class="mb-2">
+    <label class="form-label small text-muted">Atau unggah foto langsung jika kamera tidak tersedia:</label>
+    <input type="file" id="fallbackPhoto" class="form-control" accept="image/jpeg,image/png,image/webp" capture="user">
+  </div>
+  <div class="small text-muted" id="loc">Mendeteksi lokasi...</div>
+</div>
+
+<div id="result" style="display:none;max-width:760px;" class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('check', 18) }} Konfirmasi Absensi</h2>
+  </div>
+  <img id="photoPreview" class="img-fluid rounded border mb-3" style="max-width:280px;" alt="Pratinjau foto absensi">
+  <p class="mb-1">Nama: <strong id="rName">-</strong></p>
+  <p class="mb-3">Lokasi: <strong id="rLoc">-</strong></p>
+  <div class="d-flex flex-wrap gap-2">
+    <button id="saveBtn" type="button" class="btn-sitex flex-grow-1">{{ icon('check', 16) }} Simpan Absensi</button>
+    <button id="retakeBtn" type="button" class="btn-sitex-secondary">Foto Ulang</button>
+  </div>
+</div>
+
+<div id="success" style="display:none;max-width:760px;" class="surface-box text-center py-4">
+  <h2 class="h5 fw-bold text-success mb-2">Absensi Tersimpan</h2>
+  <p class="text-muted small mb-3">Data kehadiran dan foto berhasil dicatat ke sistem.</p>
+  <a href="{{ url_for('field.absensi_form') }}" class="btn-sitex">{{ icon('plus', 16) }} Catat Absensi Lagi</a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const cam = document.getElementById('camera');
+const canvas = document.getElementById('canvas');
+const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+let stream = null, photo = null, lat = null, lon = null, locTxt = 'Tidak tersedia';
+
+function syncName(){
+  const sel = document.getElementById('workerId');
+  const opt = sel.options[sel.selectedIndex];
+  if(opt && opt.dataset.nama) document.getElementById('name').value = opt.dataset.nama;
+}
+async function startCam(){
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}, audio: false});
+    cam.srcObject = stream;
+    document.getElementById('camErr').style.display = 'none';
+  } catch(e) {
+    document.getElementById('camErr').textContent = 'Kamera tidak aktif. Gunakan unggah foto di bawah.';
+  }
+}
+function getLoc(){
+  if(!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => {
+    lat = p.coords.latitude; lon = p.coords.longitude;
+    locTxt = lat.toFixed(6) + ', ' + lon.toFixed(6);
+    document.getElementById('loc').textContent = 'Lokasi: ' + locTxt;
+  }, () => { document.getElementById('loc').textContent = 'Lokasi tidak tersedia'; });
+}
+function showPreview(blob){
+  const n = document.getElementById('name').value.trim();
+  if(!n){ alert('Pilih pekerja atau isi nama.'); return; }
+  photo = blob;
+  document.getElementById('photoPreview').src = URL.createObjectURL(blob);
+  document.getElementById('rName').textContent = n;
+  document.getElementById('rLoc').textContent = locTxt;
+  document.getElementById('absenFormCard').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+  if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+}
+document.getElementById('captureBtn').addEventListener('click', () => {
+  if(!stream){ alert('Kamera belum aktif. Silakan unggah foto dari kolom di bawah.'); return; }
+  canvas.width = cam.videoWidth; canvas.height = cam.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.save(); ctx.scale(-1, 1); ctx.drawImage(cam, -canvas.width, 0); ctx.restore();
+  canvas.toBlob(b => showPreview(b), 'image/jpeg', 0.9);
+});
+document.getElementById('fallbackPhoto').addEventListener('change', (e) => {
+  if(e.target.files && e.target.files[0]) showPreview(e.target.files[0]);
+});
+document.getElementById('retakeBtn').addEventListener('click', () => {
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('absenFormCard').style.display = 'block';
+  startCam();
+});
+document.getElementById('saveBtn').addEventListener('click', async () => {
+  if(!photo){ alert('Foto belum ada.'); return; }
+  const fd = new FormData();
+  fd.append('name', document.getElementById('name').value.trim());
+  const pid = document.getElementById('projectId').value;
+  if(pid) fd.append('project_id', pid);
+  const wid = document.getElementById('workerId').value;
+  if(wid) fd.append('worker_id', wid);
+  fd.append('status', document.getElementById('statusAbsen').value);
+  if(lat !== null) fd.append('latitude', lat);
+  if(lon !== null) fd.append('longitude', lon);
+  fd.append('location', locTxt);
+  fd.append('photo', photo, 'absensi.jpg');
+  const res = await fetch('/absensi/api/create', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': csrfToken },
+    body: fd
+  });
+  const data = await res.json();
+  if(data.success){
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('success').style.display = 'block';
+  } else {
+    alert('Gagal: ' + (data.message || 'Terjadi kesalahan'));
+  }
+});
+window.addEventListener('load', () => { startCam(); getLoc(); });
+</script>
+{% endblock %}

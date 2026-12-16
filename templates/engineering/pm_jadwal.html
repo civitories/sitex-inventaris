@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Jadwal Proyek (Gantt) — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('engineering.pm_index') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Jadwal &amp; Kurva-S</a></div>
+    <h1>Jadwal Proyek (Gantt Chart)</h1>
+    <p class="page-subtitle">Rincian tanggal mulai, target selesai, bobot, dan progres tiap item pekerjaan.</p>
+  </div>
+</div>
+
+<div class="surface-box">
+  <form method="GET" class="row g-2 align-items-center">
+    <div class="col-md-3"><label for="projSel" class="form-label mb-0 fw-semibold">Pilih Proyek:</label></div>
+    <div class="col-md-9">
+      <select id="projSel" name="project_id" class="form-select" onchange="this.form.submit()">
+        {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if project and p.id==project.id }}>{{ p.nama }}</option>{% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+
+{% if error %}
+  <div class="alert alert-danger">{{ error }}</div>
+{% elif not project %}
+  <div class="surface-box">{{ empty_state('Belum ada proyek terdaftar.', 'Tambah Proyek Pertama', url_for('projects.project_new') if not current_user.is_read_only else None) }}</div>
+{% elif not schedule_data %}
+  <div class="surface-box">{{ empty_state('Belum ada item pekerjaan terjadwal pada proyek ini.', 'Kelola Item Jadwal Proyek', url_for('projects.project_detail', pid=project.id, tab='jadwal')) }}</div>
+{% else %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('chart', 18) }} Daftar Pekerjaan Terjadwal</h2>
+  </div>
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Pekerjaan</th>
+          <th>Mulai</th>
+          <th>Selesai</th>
+          <th class="num">Durasi</th>
+          <th class="num">Bobot</th>
+          <th class="num">Progres</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in schedule_data %}
+        <tr>
+          <td class="fw-semibold">{{ s.name }}</td>
+          <td class="tabular-nums">{{ s.start_date.strftime('%d %b %Y') }}</td>
+          <td class="tabular-nums">{{ s.finish_date.strftime('%d %b %Y') }}</td>
+          <td class="num tabular-nums">{{ s.duration }} hari</td>
+          <td class="num tabular-nums">{{ "%.1f"|format(s.weight) }}%</td>
+          <td class="num tabular-nums fw-bold">{{ "%.1f"|format(s.actual_progress) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">Visualisasi Gantt Chart</h2>
+  </div>
+  <div class="overflow-auto">{{ gantt_html|safe }}</div>
+</div>
+{% endif %}
+{% endblock %}

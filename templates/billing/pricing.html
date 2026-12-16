@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero-info" style="text-align:center;padding:24px;">
+  <h1 class="h3 mb-1">
+    <i class="bi bi-star-fill"></i> Paket Langganan {{ app_name }}
+  </h1>
+  <p class="mb-0">
+    Biaya sederhana untuk alat kerja proyek yang aman, cepat, dan siap dipakai di lapangan:
+    <strong class="tabular-nums">{{ price_idr|rupiah }} / {{ days }} hari</strong>.
+  </p>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="retro-window h-100">
+      <div class="retro-titlebar">
+        <span>MODE BACA SAJA</span>
+        <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+      </div>
+      <div style="padding:22px;">
+        <h2 class="h4" style="color:var(--retro-teal-ink);">Jika Tidak Diperpanjang</h2>
+        <div class="stat-number tabular-nums" style="color:#12122E;font-size:1.6rem;text-align:left;">Rp 0</div>
+        <p class="text-muted small">Data proyek Anda tidak pernah dihapus saat masa berlangganan berakhir.</p>
+        <hr style="border-color:var(--border-subtle);">
+        <ul class="small ps-3 mb-0" style="line-height:1.85;">
+          <li>Membuka kembali proyek, RAB, Kurva-S, laporan &amp; foto lama</li>
+          <li>Ekspor Excel dan PDF tetap tersedia kapan saja</li>
+          <li>Penambahan dan perubahan data ditahan hingga perpanjangan</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="retro-window h-100">
+      <div class="retro-titlebar" style="background:var(--retro-orange);color:#12122E;">
+        <span><i class="bi bi-star-fill"></i> LANGGANAN PENUH</span>
+        <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+      </div>
+      <div style="padding:22px;">
+        <h2 class="h4" style="color:var(--retro-purple);">Akses Penuh Bulanan</h2>
+        <div class="stat-number tabular-nums" style="color:var(--retro-orange-ink);font-size:1.65rem;text-align:left;">
+          {{ price_idr|rupiah }} <span class="fs-6 fw-normal text-muted">/ {{ days }} hari</span>
+        </div>
+        <hr style="border-color:var(--border-subtle);">
+        <ul class="small ps-3 mb-3" style="line-height:1.85;">
+          <li>Kelola seluruh proyek, RAB, AHSP &amp; Ekspor Excel/PDF</li>
+          <li>Jadwal kerja, Gantt Chart, &amp; Kurva-S</li>
+          <li>Laporan harian dengan foto kamera HP &amp; draft otomatis</li>
+          <li>Catatan temuan lapangan (NCR), QC, material, alat &amp; absensi</li>
+          <li>Perlindungan 1 akun aktif untuk 1 perangkat kerja</li>
+        </ul>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('billing.billing_home') }}" class="btn-sitex w-100">Kelola Langganan</a>
+        {% else %}
+          <a href="{{ url_for('auth.register') }}" class="btn-sitex w-100">Daftar Akun</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Tracker Pekerjaan — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('engineering.engineering_hub') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Engineering</a></div>
+    <h1>Tracker Pekerjaan</h1>
+    <p class="page-subtitle">Pilih proyek untuk memperbarui bobot dan progres persentase per tahapan lapangan.</p>
+  </div>
+</div>
+
+<div class="surface-box">
+  {% if projects %}
+    {% for p in projects %}
+    <div class="py-3 {% if not loop.last %}border-bottom{% endif %}">
+      <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+        <a href="{{ url_for('engineering.tracker_project_detail', pid=p.id) }}" class="fw-bold text-decoration-none text-dark">{{ p.nama }}</a>
+        <span class="tabular-nums fw-bold">{{ "%.1f"|format(p._progress) }}%</span>
+      </div>
+      <div class="progress" style="height:8px;background:var(--bg-subtle);">
+        <div class="progress-bar" style="width:{{ p._progress }}%;background:var(--accent);"></div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    {{ empty_state('Belum ada proyek terdaftar.', 'Buat Proyek Pertama', url_for('projects.project_new') if not current_user.is_read_only else None) }}
+  {% endif %}
+</div>
+{% endblock %}

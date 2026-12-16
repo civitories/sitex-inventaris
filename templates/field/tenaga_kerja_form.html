@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ 'Edit Personil' if worker else 'Tambah Personil' }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('field.tenaga_kerja') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Arsip Tenaga Kerja</a></div>
+    <h1>{{ 'Edit Personil' if worker else 'Tambah Personil Baru' }}</h1>
+    <p class="page-subtitle">Lengkapi identitas dan jabatan tenaga kerja proyek.</p>
+  </div>
+</div>
+
+<div class="surface-box" style="max-width:860px;">
+  <form method="POST" enctype="multipart/form-data" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
+        <input type="text" name="nama" class="form-control" required value="{{ worker.nama if worker else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">ID Pekerja <span class="text-danger">*</span></label>
+        <input type="text" name="id_pekerja" class="form-control" required value="{{ worker.id_pekerja if worker else id_auto }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Umur <span class="text-danger">*</span></label>
+        <input type="number" min="15" max="90" name="umur" class="form-control tabular-nums" required value="{{ worker.umur if worker else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Jabatan / Keahlian <span class="text-danger">*</span></label>
+        <input type="text" name="jabatan" class="form-control" required placeholder="Contoh: Mandor, Tukang Besi, Helper" value="{{ worker.jabatan if worker else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Kontak / No. HP</label>
+        <input type="text" name="kontak" class="form-control" value="{{ worker.kontak if worker else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Status Kerja</label>
+        <select name="status_kerja" class="form-select">{% for s in status_opsi %}<option {{ 'selected' if worker and worker.status_kerja==s }}>{{ s }}</option>{% endfor %}</select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Keaktifan</label>
+        <select name="keaktifan" class="form-select">{% for k in keaktifan_opsi %}<option {{ 'selected' if worker and worker.keaktifan==k }}>{{ k }}</option>{% endfor %}</select>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Foto Identitas (Opsional)</label>
+        <input type="file" name="photo" class="form-control" accept="image/jpeg,image/png,image/webp">
+      </div>
+      <div class="col-12">
+        <label class="form-label">Keterangan</label>
+        <textarea name="keterangan" class="form-control" rows="2">{{ worker.keterangan if worker else '' }}</textarea>
+      </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-end gap-2">
+      <a href="{{ url_for('field.tenaga_kerja') }}" class="btn-sitex-secondary">Batal</a>
+      <button type="submit" class="btn-sitex">{{ icon('check', 16) }} Simpan Personil</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

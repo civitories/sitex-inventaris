@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Laporan {{ r.type }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2">
+      <a href="{{ url_for('reports.laporan_dashboard') }}" class="btn-sitex-secondary btn-sm-touch">
+        &larr; Daftar Laporan
+      </a>
+    </div>
+    <h1>{{ r.type }} — {{ r.project or 'Proyek Umum' }}</h1>
+    <p class="page-subtitle">
+      {{ r.date|nice_date }} &bull; PIC: {{ r.pic or '-' }} &bull;
+      <span class="badge-status badge-neutral">{{ r.status }}</span>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('reports.laporan_pdf', rid=r.id) }}" class="btn-sitex btn-sm-touch">
+      {{ icon('download', 16) }} Ekspor PDF
+    </a>
+    {% if not current_user.is_read_only %}
+    <a href="{{ url_for('reports.laporan_form', rid=r.id) }}" class="btn-sitex-secondary btn-sm-touch">Edit</a>
+    <form method="POST" action="{{ url_for('reports.laporan_delete', rid=r.id) }}" data-confirm="Hapus laporan ini? Anda masih dapat mengurungkannya lewat tombol Urungkan.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn-sitex-danger btn-sm-touch">Hapus</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="metric-grid mb-4">
+  <div class="metric-item">
+    <div class="metric-label">Cuaca</div>
+    <div class="metric-value" style="font-size:1.1rem;">{{ r.weather or '-' }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Tenaga Kerja</div>
+    <div class="metric-value tabular-nums">{{ r.worker_count or 0 }} <span class="fs-6 fw-normal text-muted">orang</span></div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Progres Rencana</div>
+    <div class="metric-value tabular-nums">{{ '%.1f'|format(r.plan or 0) }}%</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Progres Realisasi</div>
+    <div class="metric-value tabular-nums">{{ '%.1f'|format(r.actual or 0) }}%</div>
+  </div>
+</div>
+
+<div class="surface-box">
+  <div class="mb-3">
+    <div class="small fw-bold text-uppercase text-muted mb-1">Pekerjaan Dilaksanakan</div>
+    <div style="white-space:pre-line;">{{ r.activities or '-' }}</div>
+  </div>
+  <div class="mb-3">
+    <div class="small fw-bold text-uppercase text-muted mb-1">Kendala Lapangan</div>
+    <div style="white-space:pre-line;">{{ r.obstacles or '-' }}</div>
+  </div>
+  <div>
+    <div class="small fw-bold text-uppercase text-muted mb-1">Catatan Tambahan</div>
+    <div style="white-space:pre-line;">{{ r.notes or '-' }}</div>
+  </div>
+</div>
+
+{% if photos %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('camera', 18) }} Foto Dokumentasi Lapangan ({{ photos|length }})</h2>
+  </div>
+  <div class="row g-3">
+    {% for p in photos %}
+    <div class="col-md-4 col-sm-6">
+      <div class="border rounded p-2" style="border-color:var(--border) !important;background:var(--bg-subtle);">
+        <img src="{{ url_for('dashboard.serve_private_upload', bucket='reports', filename=p.file_name) }}" class="img-fluid rounded" alt="{{ p.caption or 'Foto dokumentasi lapangan' }}">
+        {% if p.caption %}<div class="small text-muted mt-2">{{ p.caption }}</div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

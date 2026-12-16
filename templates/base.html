@@ -1,0 +1,286 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111334">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  {% if google_site_verification %}
+  <meta name="google-site-verification" content="{{ google_site_verification }}">
+  {% endif %}
+  <meta name="description" content="{{ app_full_name }}. Aplikasi manajemen proyek konstruksi sipil, gudang material, RAB, Kurva-S, QC, absensi pekerja, dan laporan harian lapangan.">
+  <meta name="keywords" content="SiteX Inventaris, manajemen proyek konstruksi, gudang material, RAB konstruksi, Kurva S, laporan harian proyek, kalkulator teknik sipil">
+  {% if current_user.is_authenticated %}
+  <meta name="robots" content="noindex, nofollow">
+  {% else %}
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="{{ site_url ~ request.path if site_url else request.base_url }}">
+  <meta property="og:title" content="{{ title }} — {{ app_name }}">
+  <meta property="og:description" content="{{ app_full_name }}.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ app_name }}">
+  {% endif %}
+  <title>{{ app_name }} - {{ title }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+  <link rel="manifest" href="{{ url_for('dashboard.web_manifest') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}?v=retro3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=retro3">
+</head>
+<body>
+<button type="button" class="sidebar-toggle-btn no-print" onclick="toggleSidebar()" title="Menu / Geser sidebar">
+  <i class="bi bi-list" id="sidebarToggleIcon"></i>
+</button>
+<div class="sidebar-backdrop" onclick="closeMobileSidebar()"></div>
+
+{% if current_user.is_authenticated %}
+<div class="notif-bell no-print" onclick="toggleNotif()" title="Notifikasi">
+  <i class="bi bi-bell-fill"></i>
+  {% if unread_notif_count and unread_notif_count > 0 %}
+  <span class="dot">{{ unread_notif_count }}</span>
+  {% endif %}
+</div>
+<div class="notif-panel no-print" id="notifPanel">
+  <div style="padding:12px 14px;border-bottom:2px solid var(--retro-purple);background:var(--retro-purple);font-weight:700;color:var(--retro-cream);">
+    <i class="bi bi-bell"></i> Notifikasi
+    <a href="{{ url_for('dashboard.notifications_read_all') }}" style="float:right;font-size:0.74rem;color:var(--retro-gold);text-decoration:none;">Tandai dibaca</a>
+  </div>
+  {% if notifications %}
+    {% for n in notifications %}
+    <div class="notif-item">
+      <div class="judul">{{ n.judul }}</div>
+      <div class="pesan">{{ n.pesan }}</div>
+      <div class="pesan" style="opacity:0.75;margin-top:4px;">{{ n.created_at }}</div>
+      {% if n.link %}<a href="{{ n.link }}" style="font-size:0.76rem;color:var(--retro-teal);">Buka &rarr;</a>{% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="notif-item text-center py-3 text-muted">Tidak ada notifikasi baru.</div>
+  {% endif %}
+</div>
+{% endif %}
+
+<header class="mobile-topbar no-print">
+  <button type="button" class="btn-sitex-secondary btn-sm-touch" onclick="document.body.classList.toggle('sidebar-open')" aria-label="Buka menu">
+    <i class="bi bi-list"></i> <span>Menu</span>
+  </button>
+  <a href="{{ url_for('dashboard.index') }}" class="heading-font text-decoration-none d-flex align-items-center gap-2" style="color:var(--retro-orange);font-size:0.9rem;">
+    <i class="bi bi-buildings" style="color:var(--retro-teal);"></i> <span>{{ app_name }}</span>
+  </a>
+  {% if current_user.is_authenticated %}
+  <a href="{{ url_for('reports.laporan_form') }}" class="btn-sitex btn-sm-touch"><i class="bi bi-plus-lg"></i> Laporan</a>
+  {% else %}
+  <a href="{{ url_for('auth.login') }}" class="btn-sitex btn-sm-touch">Masuk</a>
+  {% endif %}
+</header>
+
+<aside class="sidebar no-print">
+  <div class="brand">
+    <h3>SiteX <span class="brand-sub">Inventaris</span></h3>
+    <small>{{ app_tagline }}</small>
+    {% if current_user.is_authenticated %}
+    <div class="mt-2">
+      <span class="user-chip">
+        <i class="bi bi-person-circle"></i>
+        <span class="text-truncate" style="max-width:120px;">{{ current_user.nama_lengkap or current_user.username }}</span>
+        <span class="badge-custom" style="background:{{ role_color }};font-size:10px;">{{ role_label }}</span>
+      </span>
+      <div class="mt-2">
+        {% if current_user.role == 'admin' %}
+          <span class="premium-badge">ADMIN</span>
+        {% elif current_user.has_active_subscription %}
+          <span class="premium-badge">AKTIF</span>
+        {% else %}
+          <span class="premium-badge" style="background:var(--retro-panel2);color:var(--retro-cream);border-color:var(--retro-purple);">BACA SAJA</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  <hr class="sidebar-divider">
+
+  {% if current_user.is_authenticated %}
+    <div class="nav-section-label">Utama</div>
+    <a href="{{ url_for('dashboard.index') }}" class="nav-link-item {{ 'active' if request.path == '/' or request.path == '/dashboard' }}"><i class="bi bi-house-door-fill"></i> Beranda</a>
+    <a href="{{ url_for('projects.projects_list') }}" class="nav-link-item {{ 'active' if '/projects' in request.path }}"><i class="bi bi-folder-fill"></i> Master Proyek</a>
+    <a href="{{ url_for('engineering.engineering_hub') }}" class="nav-link-item {{ 'active' if '/engineering' in request.path }}"><i class="bi bi-building"></i> Engineering</a>
+    <a href="{{ url_for('rab.rab_index') }}" class="nav-link-item {{ 'active' if '/rab' in request.path }}"><i class="bi bi-cash-stack"></i> RAB &amp; Biaya</a>
+    <a href="{{ url_for('qc.qc_hub') }}" class="nav-link-item {{ 'active' if '/qc' in request.path and '/qc/ncr' not in request.path }}"><i class="bi bi-clipboard-check"></i> Quality Control</a>
+    <a href="{{ url_for('warehouse.wh_hub') }}" class="nav-link-item {{ 'active' if '/warehouse' in request.path }}"><i class="bi bi-box-seam"></i> Warehouse</a>
+
+    <div class="nav-section-label">Operasional</div>
+    <a href="{{ url_for('reports.laporan_dashboard') }}" class="nav-link-item {{ 'active' if '/laporan' in request.path }}"><i class="bi bi-file-text"></i> Laporan Harian</a>
+    <a href="{{ url_for('qc.qc_ncr_list') }}" class="nav-link-item {{ 'active' if '/temuan' in request.path or '/qc/ncr' in request.path }}"><i class="bi bi-exclamation-octagon"></i> Catatan Temuan</a>
+    <a href="{{ url_for('field.absensi_dashboard') }}" class="nav-link-item {{ 'active' if '/absensi' in request.path }}"><i class="bi bi-fingerprint"></i> Absensi</a>
+    <a href="{{ url_for('field.tenaga_kerja') }}" class="nav-link-item {{ 'active' if '/tenaga-kerja' in request.path }}"><i class="bi bi-person-badge"></i> Tenaga Kerja</a>
+    <a href="{{ url_for('reports.dokumen_dashboard') }}" class="nav-link-item {{ 'active' if '/dokumen' in request.path }}"><i class="bi bi-folder"></i> Dokumen</a>
+    <a href="{{ url_for('field.cuaca_index') }}" class="nav-link-item {{ 'active' if '/cuaca' in request.path }}"><i class="bi bi-cloud-sun"></i> Cuaca</a>
+
+    <div class="nav-section-label">Akun</div>
+    <a href="{{ url_for('billing.billing_home') }}" class="nav-link-item {{ 'active' if '/billing' in request.path or '/pricing' in request.path }}"><i class="bi bi-star-fill" style="color:var(--retro-gold);"></i> Langganan</a>
+    <a href="{{ url_for('auth.account_device') }}" class="nav-link-item {{ 'active' if '/account/device' in request.path }}"><i class="bi bi-phone"></i> Perangkat</a>
+    <a href="{{ url_for('auth.change_password') }}" class="nav-link-item {{ 'active' if '/account/password' in request.path }}"><i class="bi bi-key"></i> Ganti Password</a>
+    <a href="{{ url_for('dashboard.download_app_page') }}" class="nav-link-item {{ 'active' if '/download' in request.path }}"><i class="bi bi-cloud-arrow-down"></i> Download App</a>
+    <a href="{{ url_for('dashboard.about_us') }}" class="nav-link-item {{ 'active' if '/about' in request.path }}"><i class="bi bi-info-circle"></i> About Us</a>
+
+    {% if current_user.role == 'admin' %}
+      <div class="nav-section-label">Administrator</div>
+      <a href="{{ url_for('admin.users_admin') }}" class="nav-link-item {{ 'active' if '/users' in request.path }}"><i class="bi bi-people-fill"></i> Manajemen User</a>
+      <a href="{{ url_for('admin.admin_subscriptions') }}" class="nav-link-item {{ 'active' if '/admin/subscriptions' in request.path }}"><i class="bi bi-credit-card"></i> Tagihan User</a>
+      <a href="{{ url_for('admin.audit_log_view') }}" class="nav-link-item {{ 'active' if '/audit' in request.path }}"><i class="bi bi-journal-text"></i> Audit Log</a>
+    {% endif %}
+
+    <div class="mt-auto pt-2">
+      <hr class="sidebar-divider">
+      <a href="{{ url_for('auth.splash') }}" class="nav-link-item"><i class="bi bi-globe2"></i> Landing Website</a>
+      <a href="{{ url_for('auth.logout') }}" class="nav-link-item"><i class="bi bi-box-arrow-right"></i> Logout</a>
+      <small style="opacity:0.8;display:block;padding:6px 12px;">{{ app_name }} v{{ version }}</small>
+    </div>
+  {% else %}
+    <a href="{{ url_for('auth.splash') }}" class="nav-link-item {{ 'active' if request.path == '/' or '/splash' in request.path }}"><i class="bi bi-globe2"></i> Halaman Depan</a>
+    <a href="{{ url_for('auth.login') }}" class="nav-link-item {{ 'active' if '/login' in request.path }}"><i class="bi bi-box-arrow-in-right"></i> Masuk Akun</a>
+    <a href="{{ url_for('auth.register') }}" class="nav-link-item {{ 'active' if '/register' in request.path }}"><i class="bi bi-person-plus"></i> Daftar Baru</a>
+    <a href="{{ url_for('billing.pricing') }}" class="nav-link-item {{ 'active' if '/pricing' in request.path }}"><i class="bi bi-star-fill" style="color:var(--retro-gold);"></i> Paket {{ subscription_price_idr|rupiah }}</a>
+    <a href="{{ url_for('dashboard.download_app_page') }}" class="nav-link-item {{ 'active' if '/download' in request.path }}"><i class="bi bi-cloud-arrow-down"></i> Download App</a>
+    <a href="{{ url_for('dashboard.about_us') }}" class="nav-link-item {{ 'active' if '/about' in request.path }}"><i class="bi bi-info-circle"></i> About Us</a>
+  {% endif %}
+</aside>
+
+<main class="main-content">
+  {% if current_user.is_authenticated and current_user.is_read_only %}
+  <div class="readonly-banner no-print">
+    <div>
+      <strong style="color:#B8490E;">Mode Baca Saja:</strong>
+      {% if current_user.effective_subscription_status == 'expired' %}
+        Langganan Anda berakhir pada {{ current_user.premium_until|nice_date }}. Semua data proyek tetap aman dan dapat dilihat atau diekspor, namun penambahan dan edit data dinonaktifkan.
+      {% else %}
+        Akun Anda belum berlangganan aktif. Aktifkan paket {{ subscription_price_idr|rupiah }}/bulan untuk menambah dan mengubah data.
+      {% endif %}
+    </div>
+    <a href="{{ url_for('billing.billing_home') }}" class="btn-sitex btn-sm-touch">Perpanjang Sekarang</a>
+  </div>
+  {% endif %}
+
+  {% if current_user.is_authenticated and undo_action %}
+  <div class="undo-bar no-print">
+    <span>{{ undo_action.label }}</span>
+    <form method="POST" action="{{ url_for('dashboard.undo_last_action') }}" class="m-0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-light">Urungkan (Undo)</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show py-2 px-3 mb-3">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+{% if current_user.is_authenticated %}
+<nav class="mobile-bottom-nav no-print" aria-label="Navigasi utama ponsel">
+  <a href="{{ url_for('dashboard.index') }}" class="mobile-bottom-item {{ 'active' if request.path == '/' or request.path == '/dashboard' }}">
+    <i class="bi bi-house-door-fill"></i><span>Beranda</span>
+  </a>
+  <a href="{{ url_for('projects.projects_list') }}" class="mobile-bottom-item {{ 'active' if '/projects' in request.path }}">
+    <i class="bi bi-folder-fill"></i><span>Proyek</span>
+  </a>
+  <a href="{{ url_for('reports.laporan_form') }}" class="mobile-bottom-item primary-fab {{ 'active' if '/laporan' in request.path }}">
+    <i class="bi bi-camera-fill"></i><span>Laporan</span>
+  </a>
+  <a href="{{ url_for('warehouse.wh_hub') }}" class="mobile-bottom-item {{ 'active' if '/warehouse' in request.path }}">
+    <i class="bi bi-box-seam"></i><span>Gudang</span>
+  </a>
+  <button type="button" class="mobile-bottom-item" onclick="document.body.classList.toggle('sidebar-open')">
+    <i class="bi bi-list"></i><span>Menu</span>
+  </button>
+</nav>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function closeMobileSidebar(){
+  document.body.classList.remove('sidebar-open');
+  document.body.classList.remove('sidebar-mobile-open');
+}
+function toggleSidebar(){
+  var ic=document.getElementById('sidebarToggleIcon');
+  if(window.innerWidth<=768){
+    document.body.classList.toggle('sidebar-open');
+    return;
+  }
+  document.body.classList.toggle('sidebar-hidden');
+  if(ic) ic.className=document.body.classList.contains('sidebar-hidden')?'bi bi-list':'bi bi-chevron-left';
+  localStorage.setItem('sidebarHidden',document.body.classList.contains('sidebar-hidden')?'1':'0');
+}
+function toggleNotif(){
+  var p=document.getElementById('notifPanel');
+  if(!p) return;
+  p.style.display=p.style.display==='block'?'none':'block';
+}
+(function(){
+  if(window.innerWidth>768 && localStorage.getItem('sidebarHidden')==='1'){
+    document.body.classList.add('sidebar-hidden');
+    var i=document.getElementById('sidebarToggleIcon');
+    if(i) i.className='bi bi-list';
+  }
+  document.querySelectorAll('.sidebar a.nav-link-item').forEach(function(el){
+    el.addEventListener('click', function(){ if(window.innerWidth<=768) closeMobileSidebar(); });
+  });
+})();
+document.addEventListener('click', function(e){
+  var p=document.getElementById('notifPanel');
+  if(!p) return;
+  if(!p.contains(e.target) && !e.target.closest('.notif-bell')) p.style.display='none';
+});
+document.querySelectorAll('form[data-validate]').forEach(function(form){
+  form.addEventListener('submit', function(e){
+    let valid = true;
+    form.querySelectorAll('input[required], select[required], textarea[required]').forEach(function(inp){
+      const err = inp.parentElement.querySelector('.field-error');
+      if(!inp.value.trim() || !inp.checkValidity()){
+        inp.classList.add('is-invalid');
+        if(err) err.classList.add('visible');
+        valid = false;
+      } else {
+        inp.classList.remove('is-invalid');
+        if(err) err.classList.remove('visible');
+      }
+    });
+    if(!valid) e.preventDefault();
+  });
+});
+document.querySelectorAll('form[data-confirm]').forEach(function(form){
+  form.addEventListener('submit', function(e){
+    const msg = form.getAttribute('data-confirm') || 'Lanjutkan aksi ini?';
+    if(!window.confirm(msg)) e.preventDefault();
+  });
+});
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  window.__sitexInstallPrompt = e;
+  window.dispatchEvent(new CustomEvent('sitex-install-ready'));
+});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function(){});
+  });
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

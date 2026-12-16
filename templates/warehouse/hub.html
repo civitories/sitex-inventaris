@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import term_tip %}
+{% block title %}Gudang &amp; Material — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Gudang, Material &amp; Peralatan</h1>
+    <p class="page-subtitle">Pantau stok material, ajukan permintaan proyek (MR), dan kelola peminjaman alat kerja.</p>
+  </div>
+  {% if not current_user.is_read_only %}
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('warehouse.wh_scan') }}" class="btn-sitex-secondary"><i class="bi bi-qr-code-scan"></i> Scan QR Gudang</a>
+    <a href="{{ url_for('warehouse.wh_material_add') }}" class="btn-sitex">{{ icon('plus', 16) }} Tambah Material</a>
+    <a href="{{ url_for('warehouse.wh_mr_new') }}" class="btn-sitex-secondary">{{ icon('doc', 16) }} Buat MR</a>
+  </div>
+  {% else %}
+  <div>
+    <a href="{{ url_for('warehouse.wh_scan') }}" class="btn-sitex-secondary"><i class="bi bi-qr-code-scan"></i> Scan QR Gudang</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="metric-grid mb-4">
+  <div class="metric-item">
+    <div class="metric-label">Total Material</div>
+    <div class="metric-value tabular-nums">{{ material_count }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Stok Menipis</div>
+    <div class="metric-value tabular-nums {{ 'text-danger' if low_stock_count > 0 else 'text-success' }}">{{ low_stock_count }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Alat Terdaftar</div>
+    <div class="metric-value tabular-nums">{{ equipment_count }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Nilai Total Stok</div>
+    <div class="metric-value tabular-nums">{{ total_value|rupiah }}</div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('warehouse.wh_materials') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('box', 20) }}<h2 class="h6 fw-bold mb-0">Database Material</h2></div>
+        <p class="small text-muted mb-0">Master material konstruksi dan pencatatan keluar-masuk stok.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('warehouse.wh_mr_list') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('doc', 20) }}<h2 class="h6 fw-bold mb-0">Material Request (MR)</h2></div>
+        <p class="small text-muted mb-0">Pengajuan kebutuhan material dari tim lapangan ke gudang.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('warehouse.wh_equipment') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('building', 20) }}<h2 class="h6 fw-bold mb-0">Alat &amp; Peminjaman</h2></div>
+        <p class="small text-muted mb-0">Inventaris alat kerja ({% if in_use_count %}{{ in_use_count }} sedang dipinjam{% else %}semua tersedia{% endif %}).</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('warehouse.wh_low_stock') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 {{ 'text-danger' if low_stock_count > 0 else 'text-primary' }}">{{ icon('alert', 20) }}<h2 class="h6 fw-bold mb-0">Stok Menipis ({{ low_stock_count }})</h2></div>
+        <p class="small text-muted mb-0">Material yang berada di bawah batas stok minimum untuk segera dipesan.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-12">
+    <a href="{{ url_for('warehouse.wh_kalkulator') }}" class="text-decoration-none text-dark d-block">
+      <div class="surface-box mb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <h2 class="h6 fw-bold mb-1">Kalkulator Inventaris (ROP, Safety Stock, EOQ) {{ term_tip('Menghitung batas stok untuk memesan ulang agar tidak kehabisan material di proyek.') }}</h2>
+          <p class="small text-muted mb-0">Hitung titik pesan ulang otomatis dan pantau valuasi stok gudang.</p>
+        </div>
+        <span class="btn-sitex-secondary btn-sm-touch">Buka Kalkulator &rarr;</span>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}

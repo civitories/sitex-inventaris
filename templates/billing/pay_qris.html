@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-3"><a href="{{ url_for('billing.billing_home') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Riwayat Tagihan</a></div>
+
+<div class="retro-window mx-auto" style="max-width:560px;">
+  <div class="retro-titlebar">
+    <span><i class="bi bi-qr-code"></i> QRIS_CHECKOUT.EXE</span>
+    <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+  </div>
+  <div style="padding:24px;">
+    <div class="text-center mb-3">
+      <div class="small text-muted">Order ID: <code>{{ payment.order_id }}</code></div>
+      <h1 class="h3 mt-1 mb-1 tabular-nums" style="color:var(--retro-orange-ink);">{{ payment.amount|rupiah }}</h1>
+      <div class="small text-muted">Paket {{ app_name }} ({{ payment.duration_days }} hari) &bull; <strong>{{ merchant_name }}</strong></div>
+      {% if merchant_nmid %}
+      <div class="small text-muted">NMID: <code>{{ merchant_nmid }}</code> &bull; GoPay Merchant QRIS</div>
+      {% endif %}
+      <div class="mt-2" id="qrisStatusBadge">
+        {% if payment.status == 'PAID' %}
+          <span class="badge-status badge-ok">LUNAS &amp; AKTIF</span>
+        {% elif payment.status == 'PENDING' %}
+          <span class="badge-status badge-warn">MENUNGGU PEMBAYARAN QRIS</span>
+        {% else %}
+          <span class="badge-status badge-bad">{{ payment.status }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if payment.status == 'PAID' %}
+      <div class="alert alert-success text-center">
+        Pembayaran telah terkonfirmasi pada <strong>{{ payment.paid_at }}</strong>. Paket langganan Anda sudah aktif!
+        <div class="mt-2"><a href="{{ url_for('dashboard.dashboard_home') }}" class="btn-sitex btn-sm-touch">Masuk ke Dashboard</a></div>
+      </div>
+    {% elif payment.status == 'PENDING' %}
+      <div class="text-center p-3 border rounded mb-3" style="background:#FFFFFF;border-color:var(--border) !important;">
+        {% if qr_ready %}
+          <img id="qrisPrimaryImg" src="{{ url_for('billing.pay_qris_image', order_id=payment.order_id) }}" alt="QRIS {{ payment.order_id }}" class="img-fluid" style="max-width:260px;">
+          {% if has_static_qris %}
+          <img id="qrisStaticImg" src="{{ url_for('billing.pay_qris_static_image', order_id=payment.order_id) }}" alt="QRIS Statis {{ merchant_name }}" class="img-fluid d-none" style="max-width:260px;">
+          {% endif %}
+        {% else %}
+          <p class="small text-muted mb-0">QRIS string siap diproses: <code class="d-block mt-1 text-break">{{ payment.qris_payload }}</code></p>
+        {% endif %}
+        <div class="small fw-bold mt-2">Scan menggunakan GoPay / BCA / Mandiri / BNI / BRI / OVO / DANA / ShopeePay</div>
+        {% if payment.expires_at %}
+        <div class="small text-muted tabular-nums">Berlaku hingga: {{ payment.expires_at }}</div>
+        {% endif %}
+        {% if qr_ready %}
+        <div class="d-flex justify-content-center gap-2 flex-wrap mt-2">
+          <a id="qrisDownloadLink" href="{{ url_for('billing.pay_qris_image', order_id=payment.order_id) }}" download="QRIS_{{ payment.order_id }}.png" class="btn-sitex-secondary btn-sm-touch"><i class="bi bi-download"></i> Unduh QRIS</a>
+          {% if has_static_qris %}
+          <button type="button" id="btnToggleStaticQris" class="btn-sitex-secondary btn-sm-touch">Pakai QRIS Statis Asli</button>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+
+      {% if payment.payment_url %}
+      <div class="mb-3">
+        <a href="{{ payment.payment_url }}" target="_blank" rel="noopener noreferrer" class="btn-sitex w-100 text-center">Buka Halaman Pembayaran Gateway &rarr;</a>
+      </div>
+      {% endif %}
+
+      <div class="p-3 rounded small mb-3" style="background:var(--bg-subtle);">
+        <div class="fw-bold mb-1">Cara Pembayaran:</div>
+        <ol class="mb-0 ps-3">
+          <li>Buka aplikasi e-wallet atau mobile banking Anda, lalu pilih menu <strong>Scan QR / QRIS</strong>.</li>
+          <li>Arahkan kamera ke kode QR <strong>{{ merchant_name }}</strong> dan pastikan nominal <strong>{{ payment.amount|rupiah }}</strong> sesuai.</li>
+          <li>Jika pembayaran gateway otomatis belum aktif, kirimkan nomor referensi/nama pengirim di bawah agar admin memverifikasi akun Anda.</li>
+        </ol>
+      </div>
+
+      <form method="POST" action="{{ url_for('billing.pay_qris_confirm_proof', order_id=payment.order_id) }}" class="p-3 border rounded mb-3" style="background:var(--bg-subtle);border-color:var(--border) !important;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label small fw-bold" for="payRefInput">Sudah Transfer via QRIS? Kirim Bukti / Nomor Referensi</label>
+        {% if payment.external_ref %}
+          <div class="small text-success fw-semibold mb-2"><i class="bi bi-check-circle-fill"></i> Referensi terkirim: <code>{{ payment.external_ref }}</code> (menunggu verifikasi admin).</div>
+        {% endif %}
+        <div class="input-group input-group-sm">
+          <input type="text" id="payRefInput" name="payment_ref" class="form-control" placeholder="Contoh: GoPay a.n. Budi / RRN 123456" value="{{ payment.external_ref or '' }}" required>
+          <button type="submit" class="btn-sitex btn-sm-touch">Konfirmasi Bayar</button>
+        </div>
+      </form>
+
+      <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <span class="small text-muted" id="pollStatusText">Memantau status pembayaran otomatis...</span>
+        <button type="button" id="btnCheckNow" class="btn-sitex-secondary btn-sm-touch"><i class="bi bi-arrow-clockwise"></i> Cek Status Sekarang</button>
+      </div>
+    {% else %}
+      <div class="alert alert-warning text-center">
+        Tagihan berstatus <strong>{{ payment.status }}</strong>. Silakan buat tagihan baru dari halaman Langganan.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if payment.status == 'PENDING' %}
+<script>
+(function(){
+  const statusUrl = {{ url_for('billing.billing_api_status', order_id=payment.order_id)|tojson }};
+  const dashUrl = {{ url_for('dashboard.dashboard_home')|tojson }};
+  const pollEl = document.getElementById('pollStatusText');
+  const badgeEl = document.getElementById('qrisStatusBadge');
+  const btn = document.getElementById('btnCheckNow');
+
+  async function checkStatus(){
+    try {
+      const r = await fetch(statusUrl, { headers: { 'Accept': 'application/json' } });
+      const d = await r.json();
+      if (d && d.is_paid) {
+        if (badgeEl) badgeEl.innerHTML = '<span class="badge-status badge-ok">LUNAS &amp; AKTIF</span>';
+        if (pollEl) pollEl.textContent = 'Pembayaran diterima! Mengalihkan ke Dashboard...';
+        setTimeout(function(){ window.location.href = dashUrl; }, 1200);
+        return true;
+      }
+      if (pollEl) pollEl.textContent = 'Terakhir dicek: ' + new Date().toLocaleTimeString('id-ID') + ' (Menunggu pembayaran)';
+    } catch(e) {
+      if (pollEl) pollEl.textContent = 'Gagal memeriksa status otomatis.';
+    }
+    return false;
+  }
+
+  if (btn) btn.addEventListener('click', checkStatus);
+  const btnStatic = document.getElementById('btnToggleStaticQris');
+  const imgPrimary = document.getElementById('qrisPrimaryImg');
+  const imgStatic = document.getElementById('qrisStaticImg');
+  const dlLink = document.getElementById('qrisDownloadLink');
+  if (btnStatic && imgPrimary && imgStatic) {
+    let showingStatic = false;
+    btnStatic.addEventListener('click', function(){
+      showingStatic = !showingStatic;
+      imgPrimary.classList.toggle('d-none', showingStatic);
+      imgStatic.classList.toggle('d-none', !showingStatic);
+      btnStatic.textContent = showingStatic ? 'Kembali ke QRIS Nominal Otomatis' : 'Pakai QRIS Statis Asli';
+      if (dlLink) dlLink.href = showingStatic ? imgStatic.src : imgPrimary.src;
+    });
+  }
+  const timer = setInterval(async function(){
+    const done = await checkStatus();
+    if (done) clearInterval(timer);
+  }, 5000);
+})();
+</script>
+{% endif %}
+{% endblock %}

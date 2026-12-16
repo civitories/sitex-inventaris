@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Material Stok Menipis — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('warehouse.wh_hub') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Gudang</a></div>
+    <h1>Material Stok Menipis</h1>
+    <p class="page-subtitle">Daftar material yang jumlah stoknya berada di bawah batas minimum.</p>
+  </div>
+</div>
+
+<div class="surface-box">
+  {% if materials %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Kode</th>
+          <th>Nama Material</th>
+          <th class="num">Stok Saat Ini</th>
+          <th class="num">Min. Stok</th>
+          <th>Satuan</th>
+          <th class="num">Saran Pesan</th>
+          <th class="num" style="width:110px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in materials %}
+        <tr>
+          <td><code>{{ m.code or '-' }}</code></td>
+          <td class="fw-semibold">{{ m.name }}</td>
+          <td class="num tabular-nums text-danger fw-bold">{{ "%.2f"|format(m.stock) }}</td>
+          <td class="num tabular-nums">{{ "%.2f"|format(m.min_stock) }}</td>
+          <td>{{ m.unit }}</td>
+          <td class="num tabular-nums">{{ "%.2f"|format([1.0, (m.min_stock * 2 - m.stock)]|max) }} {{ m.unit }}</td>
+          <td class="num"><a href="{{ url_for('warehouse.wh_material_detail', mid=m.id) }}" class="btn-sitex-secondary btn-sm-touch">Detail</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Semua material berada di atas batas minimum stok.') }}
+  {% endif %}
+</div>
+{% endblock %}

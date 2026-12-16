@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mx-auto retro-window" style="max-width:620px;margin-top:24px;">
+  <div class="retro-titlebar">
+    <span><i class="bi bi-lock-fill"></i> MODE BACA SAJA</span>
+    <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+  </div>
+  <div style="padding:28px;">
+    <span class="badge-status badge-warn mb-2">Mode Baca Saja</span>
+    <h1 class="h4 mb-2" style="color:var(--retro-orange-ink);">Masa Langganan Telah Berakhir</h1>
+    <p class="text-muted mb-3">
+      Seluruh data proyek, RAB, jadwal, laporan harian, foto lapangan, dan catatan temuan Anda tetap tersimpan dengan aman.
+      Anda masih bisa membuka dan mengekspor seluruh data Anda kapan saja.
+    </p>
+    <p class="small text-muted mb-4">
+      Untuk menambah proyek, mengubah RAB, atau mengirim laporan harian baru, aktifkan kembali langganan bulanan sebesar
+      <strong style="color:#12122E;" class="tabular-nums">{{ price_idr|rupiah }} / {{ days }} hari</strong>.
+    </p>
+    <div class="d-flex gap-2 flex-wrap">
+      <form method="POST" action="{{ url_for('billing.billing_checkout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-sitex">Perpanjang {{ price_idr|rupiah }}</button>
+      </form>
+      <a href="{{ url_for('dashboard.index') }}" class="btn-sitex-secondary">Lihat Data Saya (Mode Baca)</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

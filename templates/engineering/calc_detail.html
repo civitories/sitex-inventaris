@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ item.title }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('engineering.hub', kategori=kategori) }}" class="btn-sitex-secondary btn-sm-touch">&larr; Kembali</a></div>
+    <h1>{{ item.title }}</h1>
+    <p class="page-subtitle">{{ item.desc }}</p>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <form method="POST" class="surface-box" data-validate novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="surface-header">
+        <h2 class="surface-title">{{ icon('calc', 18) }} Parameter Input</h2>
+      </div>
+      {% for field in item.fields %}
+      <div class="mb-3">
+        <label class="form-label">{{ field.label }} {% if field.unit %}<span class="text-muted fw-normal">({{ field.unit }})</span>{% endif %}</label>
+        <input type="number" step="{{ field.step }}" name="{{ field.name }}" class="form-control tabular-nums" value="{{ values.get(field.name, field.default) }}">
+      </div>
+      {% endfor %}
+      {% if item.selects %}
+        {% for skey, smeta in item.selects.items() %}
+        <div class="mb-3">
+          <label class="form-label">{{ smeta.label }}</label>
+          <select name="{{ skey }}" class="form-select">
+            {% for optval, optlabel in smeta.options %}
+            <option value="{{ optval }}" {{ 'selected' if values.get(skey, smeta.default)==optval }}>{{ optlabel }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endfor %}
+      {% endif %}
+      <button type="submit" class="btn-sitex w-100 mt-2">Hitung Kebutuhan</button>
+    </form>
+  </div>
+
+  <div class="col-lg-8">
+    {% if results %}
+    <div class="surface-box">
+      <div class="surface-header">
+        <h2 class="surface-title">{{ icon('check', 18) }} Hasil Perhitungan</h2>
+      </div>
+      <div class="table-scroll-wrap">
+        <table class="table-excel">
+          <thead><tr><th>Parameter Hasil</th><th class="num">Nilai</th></tr></thead>
+          <tbody>
+            {% for res in results %}
+            <tr>
+              <td class="text-muted">{{ res.label }}</td>
+              <td class="num fw-bold tabular-nums">{{ res.value }} {{ res.unit }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="surface-box text-muted">
+      Isi ukuran dan parameter di panel sebelah kiri, lalu klik <strong>Hitung Kebutuhan</strong> untuk melihat hasil volume, tulangan, serta sketsa detail.
+    </div>
+    {% endif %}
+
+    {% if asumsi %}
+    <div class="surface-box">
+      <div class="surface-header">
+        <h2 class="surface-title">Asumsi &amp; Koefisien</h2>
+      </div>
+      <ul class="small text-muted mb-0" style="line-height:1.7;">{% for a in asumsi %}<li>{{ a }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    {% if detail_tulangan %}
+    <div class="surface-box">
+      <div class="surface-header">
+        <h2 class="surface-title">Rincian Pembesian / Tulangan</h2>
+      </div>
+      <div class="table-scroll-wrap">
+        <table class="table-excel">
+          <thead>
+            <tr>
+              <th>Jenis</th>
+              <th>Diameter</th>
+              <th class="num">Pjg/Btg</th>
+              <th class="num">Jumlah</th>
+              <th class="num">Total Pjg</th>
+              <th class="num">Berat</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in detail_tulangan %}
+            <tr>
+              <td>{{ d.label }}{% if d.catatan %}<div class="small text-muted">{{ d.catatan }}</div>{% endif %}</td>
+              <td class="tabular-nums">D{{ d.diameter }}</td>
+              <td class="num tabular-nums">{{ d.panjang_per_batang }} m</td>
+              <td class="num tabular-nums">{{ d.jumlah }}</td>
+              <td class="num tabular-nums">{{ d.total_panjang }} m</td>
+              <td class="num tabular-nums fw-bold">{{ d.berat }} kg</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if sketsa_svg %}
+    <div class="surface-box">
+      <div class="surface-header">
+        <h2 class="surface-title">Sketsa Penampang &amp; Dimensi</h2>
+      </div>
+      <div class="text-center overflow-auto">{{ sketsa_svg|safe }}</div>
+    </div>
+    {% endif %}
+
+    {% if results and projects and not current_user.is_read_only %}
+    <div class="surface-box">
+      <div class="surface-header">
+        <h2 class="surface-title">{{ icon('rab', 18) }} Kirim Hasil ke RAB Proyek</h2>
+      </div>
+      <form method="POST" action="{{ url_for('rab.rab_kirim_dari_kalkulator') }}" class="row g-2" data-validate novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-4">
+          <select name="project_id" class="form-select" required>
+            <option value="">-- Pilih Proyek --</option>
+            {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if last_project_id and last_project_id == p.id }}>{{ p.nama }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4"><input type="text" name="uraian" class="form-control" value="{{ prefill_rab.uraian }}" required></div>
+        <div class="col-md-2"><input type="number" step="any" min="0" name="volume" class="form-control tabular-nums" value="{{ prefill_rab.volume }}"></div>
+        <div class="col-md-2"><input type="text" name="satuan" class="form-control" value="{{ prefill_rab.satuan }}"></div>
+        <input type="hidden" name="harga_satuan" value="0">
+        <div class="col-12 d-flex justify-content-end mt-2">
+          <button type="submit" class="btn-sitex btn-sm-touch">{{ icon('plus', 16) }} Kirim ke RAB</button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

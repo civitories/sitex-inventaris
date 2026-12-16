@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ material.name }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('warehouse.wh_materials') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Daftar Material</a></div>
+    <h1>{{ material.name }}</h1>
+    <p class="page-subtitle"><code>{{ material.code or '-' }}</code> &bull; Kategori: {{ material.category }} &bull; Lokasi: {{ material.location or '-' }}</p>
+  </div>
+  {% if not current_user.is_read_only %}
+  <a href="{{ url_for('warehouse.wh_material_edit', mid=material.id) }}" class="btn-sitex-secondary btn-sm-touch">Edit Material</a>
+  {% endif %}
+</div>
+
+<div class="metric-grid mb-4">
+  <div class="metric-item">
+    <div class="metric-label">Stok Saat Ini</div>
+    <div class="metric-value tabular-nums {{ 'text-danger' if material.stock<=material.min_stock else 'text-success' }}">
+      {{ "%.2f"|format(material.stock) }} <span class="fs-6 fw-normal text-muted">{{ material.unit }}</span>
+    </div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Minimum Stok</div>
+    <div class="metric-value tabular-nums">{{ "%.2f"|format(material.min_stock) }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Harga Satuan</div>
+    <div class="metric-value tabular-nums">{{ (material.harga_satuan or 0)|rupiah }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Nilai Total Stok</div>
+    <div class="metric-value tabular-nums">{{ ((material.stock or 0) * (material.harga_satuan or 0))|rupiah }}</div>
+  </div>
+</div>
+
+{% if not current_user.is_read_only %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('plus', 18) }} Catat Transaksi Stok</h2>
+  </div>
+  <form method="POST" action="{{ url_for('warehouse.wh_material_transaction', mid=material.id) }}" class="row g-2" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Jenis</label>
+      <select name="type" class="form-select">
+        <option value="masuk">Masuk (+)</option>
+        <option value="keluar">Keluar (-)</option>
+        <option value="retur">Retur (+)</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Jumlah *</label>
+      <input type="number" step="any" min="0.01" name="qty" class="form-control tabular-nums" required>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small mb-1">Proyek Tujuan</label>
+      <select name="project_id" class="form-select">
+        <option value="">-- Umum --</option>
+        {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if last_project_id and last_project_id == p.id }}>{{ p.nama }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">No. SJ / PO</label>
+      <input type="text" name="no_dokumen" class="form-control" placeholder="Opsional">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small mb-1">Catatan</label>
+      <input type="text" name="note" class="form-control" placeholder="Catatan singkat...">
+    </div>
+    <div class="col-12 d-flex justify-content-end mt-2">
+      <button type="submit" class="btn-sitex">{{ icon('check', 16) }} Simpan Transaksi</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('box', 18) }} Riwayat Transaksi Stok</h2>
+  </div>
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Jenis</th>
+          <th class="num">Jumlah</th>
+          <th>Proyek</th>
+          <th>No. Dokumen</th>
+          <th>Catatan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in transactions %}
+        <tr>
+          <td class="tabular-nums">{{ t.created_at }}</td>
+          <td><span class="badge-status {{ 'badge-ok' if t.type=='masuk' else ('badge-warn' if t.type=='retur' else 'badge-bad') }}">{{ t.type }}</span></td>
+          <td class="num tabular-nums">{{ "%.2f"|format(t.qty) }} {{ material.unit }}</td>
+          <td>{{ t._project_nama or '-' }}</td>
+          <td>{{ t.no_dokumen or '-' }}</td>
+          <td>{{ t.note or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Belum ada transaksi stok.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

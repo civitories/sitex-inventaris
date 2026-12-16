@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Dokumen Proyek — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Dokumen Proyek</h1>
+    <p class="page-subtitle">Arsip gambar kerja, kontrak, dan spesifikasi dengan riwayat versi revisi.</p>
+  </div>
+  {% if not current_user.is_read_only %}
+  <a href="{{ url_for('reports.dokumen_form') }}" class="btn-sitex">{{ icon('plus', 16) }} Upload Dokumen</a>
+  {% endif %}
+</div>
+
+<div class="surface-box">
+  {% if documents %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Judul Dokumen</th>
+          <th>Proyek</th>
+          <th>Kategori</th>
+          <th>Versi</th>
+          <th class="num" style="width:120px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in documents %}
+        <tr>
+          <td class="fw-semibold">{{ d.title }}</td>
+          <td>{{ d.project or 'Umum' }}</td>
+          <td><span class="badge-status badge-neutral">{{ d.category }}</span></td>
+          <td class="tabular-nums">v{{ d.current_version }}</td>
+          <td class="num"><a href="{{ url_for('reports.dokumen_detail', did=d.id) }}" class="btn-sitex-secondary btn-sm-touch">Detail</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada dokumen proyek yang diunggah.', 'Upload Dokumen Pertama', url_for('reports.dokumen_form') if not current_user.is_read_only else None) }}
+  {% endif %}
+</div>
+{% endblock %}

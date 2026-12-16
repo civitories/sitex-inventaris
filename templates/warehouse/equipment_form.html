@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ 'Edit Alat' if item else 'Tambah Alat' }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('warehouse.wh_equipment') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Daftar Alat</a></div>
+    <h1>{{ 'Edit Alat' if item else 'Tambah Alat Baru' }}</h1>
+    <p class="page-subtitle">Catat inventaris peralatan kerja proyek.</p>
+  </div>
+</div>
+
+<div class="surface-box" style="max-width:860px;">
+  <form method="POST" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Nama Alat <span class="text-danger">*</span></label>
+        <input type="text" name="name" class="form-control" required value="{{ item.name if item else '' }}" placeholder="Contoh: Concrete Vibrator">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Kode Inventaris</label>
+        <input type="text" name="code" class="form-control" value="{{ item.code if item else '' }}" placeholder="Contoh: ALT-01">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Jumlah Unit</label>
+        <input type="number" min="1" name="quantity" class="form-control tabular-nums" value="{{ item.quantity if item else 1 }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Kondisi</label>
+        <select name="condition" class="form-select">
+          {% for c in ['Baik','Perlu Perbaikan','Rusak'] %}<option value="{{ c }}" {{ 'selected' if item and item.condition==c }}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select">
+          {% for s in ['Tersedia','Digunakan','Maintenance'] %}<option value="{{ s }}" {{ 'selected' if item and item.status==s }}>{{ s }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Lokasi</label>
+        <input type="text" name="location" class="form-control" value="{{ item.location if item else '' }}" placeholder="Contoh: Gudang Alat / Site A">
+      </div>
+      <div class="col-12">
+        <label class="form-label">Catatan</label>
+        <textarea name="notes" class="form-control" rows="2">{{ item.notes if item else '' }}</textarea>
+      </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-end gap-2">
+      <a href="{{ url_for('warehouse.wh_equipment') }}" class="btn-sitex-secondary">Batal</a>
+      <button type="submit" class="btn-sitex">{{ icon('check', 16) }} Simpan Alat</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

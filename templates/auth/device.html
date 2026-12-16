@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Keamanan Perangkat — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Keamanan Perangkat</h1>
+    {% if current_user.role == 'admin' %}
+    <p class="page-subtitle">Akun admin tim pengembang ({{ current_user.username }}) dapat diakses hingga {{ max_devices }} perangkat secara bersamaan (khusus 5 anggota Tim Pengembang UNMUL).</p>
+    {% else %}
+    <p class="page-subtitle">Setiap akun pelanggan hanya dapat aktif di 1 perangkat pada satu waktu (batas ganti perangkat 1 kali setiap {{ cooldown_days }} hari).</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('phone', 18) }} {% if current_user.role == 'admin' %}Slot Perangkat Tim Pengembang{% else %}Perangkat Aktif Saat Ini{% endif %}</h2>
+    {% if current_user.role == 'admin' %}
+      <span class="badge-status {{ 'badge-warn' if active_device_count >= max_devices else 'badge-ok' }} tabular-nums">
+        {{ active_device_count }} / {{ max_devices }} perangkat terpakai
+      </span>
+    {% elif can_switch %}
+      <span class="badge-status badge-ok">Siap dipindah jika login di perangkat baru</span>
+    {% else %}
+      <span class="badge-status badge-warn">Terkunci hingga {{ next_allowed.strftime('%d %b %Y %H:%M') }}</span>
+    {% endif %}
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="small text-muted">{% if current_user.role == 'admin' %}Perangkat Terakhir Login{% else %}Nama Perangkat{% endif %}</div>
+      <div class="fw-semibold">{{ current_user.device_label or '-' }}</div>
+    </div>
+    <div class="col-md-6">
+      <div class="small text-muted">Terikat Sejak</div>
+      <div class="fw-semibold tabular-nums">{{ current_user.device_bound_at or '-' }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('shield', 18) }} Riwayat &amp; Daftar Perangkat</h2>
+  </div>
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Perangkat</th>
+          <th>Pertama Dipakai</th>
+          <th>Terakhir Aktif</th>
+          <th>Status</th>
+          {% if current_user.role == 'admin' %}
+          <th style="width:150px;">Aksi</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in devices %}
+        <tr>
+          <td>
+            {{ d.device_label or '-' }}
+            {% if current_device_hash and d.device_hash == current_device_hash %}
+              <span class="badge-status badge-ok ms-1">Perangkat Ini</span>
+            {% endif %}
+          </td>
+          <td class="tabular-nums">{{ d.first_seen_at }}</td>
+          <td class="tabular-nums">{{ d.last_seen_at }}</td>
+          <td>
+            {% if d.is_active and d.session_hash %}
+              <span class="badge-status badge-ok">Login Aktif</span>
+            {% elif d.is_active %}
+              <span class="badge-status badge-warn">Terikat (Logout)</span>
+            {% else %}
+              <span class="badge-status badge-neutral">Non-aktif</span>
+            {% endif %}
+          </td>
+          {% if current_user.role == 'admin' %}
+          <td>
+            {% if d.is_active %}
+            <form method="POST" action="{{ url_for('auth.revoke_admin_device', device_id=d.id) }}" data-confirm="Cabut perangkat ini agar slot bisa dipakai perangkat baru?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn-sitex-secondary btn-sm-touch">Cabut Perangkat</button>
+            </form>
+            {% else %}
+              <span class="small text-muted">-</span>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="{{ 5 if current_user.role == 'admin' else 4 }}" class="text-muted text-center py-4">Belum ada riwayat perangkat.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

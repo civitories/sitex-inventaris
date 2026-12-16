@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state, term_tip %}
+{% block content %}
+<div class="mb-3"><a href="{{ url_for('projects.project_detail', pid=project.id, tab='jadwal') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Kembali ke Tab Jadwal</a></div>
+<h1 class="h4 mb-1">Kelola Jadwal &amp; Pekerjaan — {{ project.nama }}</h1>
+<p class="page-subtitle mb-3">Total bobot terjadwal: <strong class="tabular-nums">{{ "%.2f"|format(total_weight) }}%</strong> {{ term_tip('Jumlah persentase bobot seluruh pekerjaan idealnya mencapai 100% untuk Kurva S yang akurat.') }}</p>
+
+<div class="surface-box">
+  <h2 class="surface-title mb-3">Tambah Pekerjaan Baru</h2>
+  <form method="POST" action="{{ url_for('engineering.pm_create_task_route', pid=project.id) }}" class="row g-2" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-4"><label class="form-label small fw-semibold">Nama Pekerjaan *</label><input type="text" name="name" class="form-control" required><div class="field-error">Nama pekerjaan wajib diisi.</div></div>
+    <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Mulai *</label><input type="date" name="start_date" class="form-control" value="{{ today }}" required></div>
+    <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Durasi (hari) *</label><input type="number" name="duration" class="form-control tabular-nums" value="7" min="1" required></div>
+    <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Bobot (%) *</label><input type="number" step="0.5" min="0" name="weight" class="form-control tabular-nums" value="10" required></div>
+    <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Lokasi</label><select name="lokasi" class="form-select"><option>Dalam</option><option>Luar</option></select></div>
+    <div class="col-md-5"><label class="form-label small fw-semibold">Pekerjaan Pendahulu {{ term_tip('Predecessor: pekerjaan yang harus selesai sebelum pekerjaan ini dimulai.') }}</label>
+      <select name="predecessor_id" class="form-select">{% for v, l in predecessor_options %}<option value="{{ v if v else '' }}">{{ l }}</option>{% endfor %}</select>
+    </div>
+    <div class="col-md-4"><label class="form-label small fw-semibold">Hari Kerja</label>
+      <select name="working_days" class="form-select">{% for name, days in presets.items() %}<option value="{{ days|join(',') }}">{{ name }}</option>{% endfor %}</select>
+    </div>
+    <div class="col-md-3 d-flex align-items-end"><button class="btn-sitex w-100">+ Tambah Pekerjaan</button></div>
+  </form>
+</div>
+
+<div class="surface-box">
+  <h2 class="surface-title mb-3">Daftar Pekerjaan ({{ tasks|length }})</h2>
+  {% if tasks %}
+    {% for t in tasks %}
+    <div class="border rounded p-3 mb-3 bg-light">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+        <div><strong>{{ t.nama }}</strong> &bull; Bobot <span class="tabular-nums">{{ "%.1f"|format(t.bobot) }}%</span> &bull; Progres <span class="tabular-nums">{{ "%.1f"|format(t.progress or 0) }}%</span></div>
+        <form method="POST" action="{{ url_for('engineering.pm_delete_task_route', task_id=t.id) }}" onsubmit="return confirm('Hapus pekerjaan ini?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn-sitex-danger btn-sm-touch">Hapus</button>
+        </form>
+      </div>
+      <form method="POST" action="{{ url_for('engineering.pm_update_task_route', task_id=t.id) }}" class="row g-2 mb-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-4"><input type="text" name="name" class="form-control form-control-sm" value="{{ t.nama }}" required></div>
+        <div class="col-6 col-md-2"><input type="date" name="start_date" class="form-control form-control-sm" value="{{ t.start_date or today }}" required></div>
+        <div class="col-6 col-md-2"><input type="number" name="duration" class="form-control form-control-sm" value="{{ t.duration or 1 }}" min="1" required></div>
+        <div class="col-6 col-md-2"><input type="number" step="0.5" min="0" name="weight" class="form-control form-control-sm" value="{{ t.bobot or 0 }}" required></div>
+        <div class="col-6 col-md-2"><select name="lokasi" class="form-select form-select-sm"><option {{ 'selected' if t.lokasi=='Dalam' }}>Dalam</option><option {{ 'selected' if t.lokasi=='Luar' }}>Luar</option></select></div>
+        <div class="col-md-4">
+          <select name="predecessor_id" class="form-select form-select-sm">
+            <option value="" {{ 'selected' if not t.predecessor_id }}>Tanpa pendahulu</option>
+            {% for opt in predecessor_edit_options %}{% if opt.id != t.id %}
+            <option value="{{ opt.id }}" {{ 'selected' if t.predecessor_id==opt.id }}>{{ opt.nama }}</option>
+            {% endif %}{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <select name="working_days" class="form-select form-select-sm">
+            {% for name, days in presets.items() %}
+            <option value="{{ days|join(',') }}" {{ 'selected' if (t.working_days or project.default_working_days)==days|join(',') }}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4"><button class="btn-sitex-secondary btn-sm-touch w-100">Simpan Edit</button></div>
+      </form>
+      <form method="POST" action="{{ url_for('engineering.pm_save_progress_route', task_id=t.id) }}" class="row g-2 align-items-center pt-2 border-top">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-6 col-md-4"><label class="small text-muted">Tanggal Progres</label><input type="date" name="progress_date" class="form-control form-control-sm" value="{{ today }}" required></div>
+        <div class="col-6 col-md-4"><label class="small text-muted">Realisasi (%)</label><input type="number" step="1" name="actual" class="form-control form-control-sm tabular-nums" value="{{ t.progress or 0 }}" min="0" max="100" required></div>
+        <div class="col-md-4 d-flex align-items-end"><button class="btn-sitex btn-sm-touch w-100">Update Progres</button></div>
+      </form>
+    </div>
+    {% endfor %}
+  {% else %}
+    {{ empty_state('Belum ada pekerjaan terjadwal pada proyek ini.', None, None) }}
+  {% endif %}
+</div>
+{% endblock %}

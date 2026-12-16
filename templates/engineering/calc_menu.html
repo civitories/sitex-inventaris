@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Menu Kalkulator Teknik — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('engineering.engineering_hub') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Engineering</a></div>
+    <h1>Menu Kalkulator Teknik SNI</h1>
+    <p class="page-subtitle">Pilih kategori perhitungan volume dan struktur untuk memindahkan hasilnya ke RAB.</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for kat_key, kat in calc_config.items() %}
+  <div class="col-md-4">
+    <a href="{{ url_for('engineering.hub', kategori=kat_key) }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('calc', 20) }}<h2 class="h6 fw-bold mb-0">{{ kat.title }}</h2></div>
+        <p class="text-muted small mb-0">{{ kat.subtitle }}</p>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

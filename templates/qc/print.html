@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><title>Laporan QC — {{ insp.doc_number or insp.form_code }}</title>
+<style>
+body{font-family:system-ui,sans-serif;padding:24px;color:#0F172A;}
+h1{text-align:center;font-size:18px;margin-bottom:4px;}
+h2{text-align:center;font-size:12px;color:#475569;font-weight:400;margin-bottom:16px;}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12px;}
+th{background:#1E293B;color:#fff;padding:7px;text-align:left;}
+td{border:1px solid #CBD5E1;padding:6px 8px;}
+@media print{.no-print{display:none;}}
+</style></head><body>
+<button class="no-print" onclick="window.print()">Cetak / Simpan PDF</button>
+<h1>LAPORAN INSPEKSI QUALITY CONTROL</h1>
+<h2>{{ app_name }} &bull; {{ insp.doc_number or insp.form_code }} &bull; HASIL: {{ insp.result }}</h2>
+<table>
+  <tr><th>Proyek</th><td>{{ insp.project or '-' }}</td><th>Lokasi</th><td>{{ insp.location }}</td></tr>
+  <tr><th>Inspector</th><td>{{ insp.inspector }}</td><th>Tanggal</th><td>{{ insp.inspection_date }}</td></tr>
+</table>
+<table>
+  <tr><th>No</th><th>Item</th><th>Hasil</th><th>Catatan</th></tr>
+  {% for it in items %}
+  <tr><td>{{ loop.index }}</td><td>{{ it.item }}</td><td><strong>{{ it.result }}</strong></td><td>{{ it.note or '-' }}</td></tr>
+  {% endfor %}
+</table>
+<p style="font-size:11px;color:#475569;">Total: {{ total }} | OK: {{ ok_count }} ({{ pass_pct }}%) | NOK: {{ nok_count }} | N/A: {{ na_count }}</p>
+<p style="font-size:10px;color:#64748B;">Dicetak pada {{ now_str }}</p>
+</body></html>

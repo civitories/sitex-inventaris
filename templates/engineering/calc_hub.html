@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ data.title }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('engineering.menu_kalkulator') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Semua Kategori</a></div>
+    <h1>{{ data.title }}</h1>
+    <p class="page-subtitle">{{ data.subtitle }}</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for sub_key, item in data.sub_items.items() %}
+  <div class="col-md-4">
+    <a href="{{ url_for('engineering.kalkulator', kategori=kategori, sub=sub_key) }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('calc', 18) }}<h2 class="h6 fw-bold mb-0">{{ item.title }}</h2></div>
+        <p class="text-muted small mb-0">{{ item.desc }}</p>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Inspeksi {{ insp.doc_number or insp.form_code }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('qc.qc_history') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Riwayat QC</a></div>
+    <h1>Detail Inspeksi {{ insp.doc_number or insp.form_code }}</h1>
+    <p class="page-subtitle">{{ insp.project or '-' }} &bull; {{ insp.location }} &bull; {{ insp.inspection_date|nice_date }} &bull; Inspector: {{ insp.inspector }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <span class="badge-status {{ 'badge-ok' if insp.result=='PASS' else 'badge-bad' }}">{{ insp.result }}</span>
+    <span class="badge-status badge-neutral">{{ insp.status }}</span>
+    <a href="{{ url_for('qc.qc_download_pdf', inspection_id=insp.id) }}" class="btn-sitex btn-sm-touch">{{ icon('download', 16) }} Download PDF</a>
+    <a href="{{ url_for('qc.qc_print_view', inspection_id=insp.id) }}" target="_blank" class="btn-sitex-secondary btn-sm-touch">Cetak</a>
+  </div>
+</div>
+
+<div class="surface-box">
+  {% if insp.notes %}<p class="mb-3"><strong>Catatan Umum:</strong> {{ insp.notes }}</p>{% endif %}
+  {% if insp.photo %}
+  <div class="mb-3">
+    <div class="small fw-semibold text-muted mb-1">Foto Lampiran Inspeksi</div>
+    <img src="{{ url_for('dashboard.serve_private_upload', bucket='qc', filename=insp.photo) }}" class="img-fluid rounded border" style="max-width:380px;" alt="Foto inspeksi QC">
+  </div>
+  {% endif %}
+  {% if insp.status != 'CLOSED' and not current_user.is_read_only %}
+  <form method="POST" action="{{ url_for('qc.qc_update_status', inspection_id=insp.id) }}" class="d-flex gap-2 flex-wrap align-items-center">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="newStatusSel" class="small fw-semibold mb-0">Ubah Status Alur:</label>
+    <select id="newStatusSel" name="new_status" class="form-select" style="width:auto;min-width:180px;">
+      {% for s in status_flow %}<option value="{{ s }}" {{ 'selected' if insp.status==s }}>{{ s }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn-sitex-secondary btn-sm-touch">Simpan Status</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('check', 18) }} Daftar Item Inspeksi</h2>
+  </div>
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th class="num" style="width:48px;">No</th>
+          <th>Item Pemeriksaan</th>
+          <th style="width:110px;">Hasil</th>
+          <th style="width:90px;">Kritis</th>
+          <th>Catatan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in items %}
+        <tr>
+          <td class="num tabular-nums">{{ loop.index }}</td>
+          <td>{{ it.item }}</td>
+          <td><span class="badge-status {{ 'badge-ok' if it.result=='OK' else ('badge-bad' if it.result=='NOK' else 'badge-neutral') }}">{{ it.result }}</span></td>
+          <td>{% if it.kritis %}<span class="badge-status badge-bad">KRITIS</span>{% else %}-{% endif %}</td>
+          <td>{{ it.note or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if ncrs %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('alert', 18) }} Temuan Terkait (NCR)</h2>
+  </div>
+  {% for n in ncrs %}
+  <div class="d-flex justify-content-between align-items-center py-2 border-bottom flex-wrap gap-2">
+    <div>{{ n.deskripsi }}</div>
+    <a href="{{ url_for('qc.qc_ncr_detail', nid=n.id) }}" class="btn-sitex-secondary btn-sm-touch">Detail</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

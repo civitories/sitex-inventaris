@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import term_tip %}
+{% block content %}
+<div class="mb-3"><a href="{{ url_for('warehouse.wh_hub') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Gudang</a></div>
+<h1 class="h4 mb-1">Kalkulator Inventaris Gudang</h1>
+<p class="page-subtitle mb-3">Hitung ROP {{ term_tip('Reorder Point: batas stok minimum saat harus memesan ulang agar tidak kehabisan selama pengiriman.') }}, Safety Stock, dan EOQ {{ term_tip('Economic Order Quantity: jumlah pemesanan paling ekonomis untuk menekan biaya pesan dan biaya simpan.') }}.</p>
+
+<div class="metric-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+  <div class="metric-item"><div class="metric-label">Nilai Total Stok DB</div><div class="metric-value fs-5">{{ valuasi.total_nilai|rupiah }}</div><div class="metric-meta">{{ valuasi.total_item }} jenis material</div></div>
+  <div class="metric-item"><div class="metric-label">Material Stok Menipis</div><div class="metric-value text-danger">{{ valuasi.low_count }}</div></div>
+  <div class="metric-item"><div class="metric-label">Total Unit Alat</div><div class="metric-value">{{ valuasi.total_alat }}</div></div>
+</div>
+
+<form method="POST" class="surface-box" data-validate novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3">
+    <div class="col-md-3"><label class="form-label small fw-semibold">Nama Material</label><input type="text" name="nama_material" class="form-control" value="{{ form.nama_material }}"></div>
+    <div class="col-md-3"><label class="form-label small fw-semibold">Pemakaian Rata-rata / Hari</label><input type="number" step="any" min="0" name="avg_use" class="form-control" required value="{{ form.avg_use }}"></div>
+    <div class="col-md-3"><label class="form-label small fw-semibold">Pemakaian Maks / Hari</label><input type="number" step="any" min="0" name="max_use" class="form-control" required value="{{ form.max_use }}"></div>
+    <div class="col-md-3"><label class="form-label small fw-semibold">Lead Time (Hari)</label><input type="number" step="any" min="0" name="lead_time" class="form-control" required value="{{ form.lead_time }}"></div>
+    <div class="col-md-4"><label class="form-label small fw-semibold">Kebutuhan / Tahun (Unit)</label><input type="number" step="any" min="1" name="annual_demand" class="form-control" required value="{{ form.annual_demand }}"></div>
+    <div class="col-md-4"><label class="form-label small fw-semibold">Biaya Sekali Pesan (Rp)</label><input type="number" step="any" min="1" name="order_cost" class="form-control" required value="{{ form.order_cost }}"></div>
+    <div class="col-md-4"><label class="form-label small fw-semibold">Biaya Simpan / Unit / Tahun (Rp)</label><input type="number" step="any" min="1" name="holding_cost" class="form-control" required value="{{ form.holding_cost }}"></div>
+  </div>
+  <div class="mt-3 text-end"><button class="btn-sitex">Hitung Inventaris</button></div>
+</form>
+
+{% if hasil %}
+<div class="surface-box">
+  <h2 class="surface-title mb-3">Hasil Perhitungan: {{ hasil.nama_material }}</h2>
+  <div class="metric-grid">
+    <div class="metric-item"><div class="metric-label">Safety Stock</div><div class="metric-value">{{ "%.2f"|format(hasil.safety_stock) }}</div></div>
+    <div class="metric-item"><div class="metric-label">Reorder Point (ROP)</div><div class="metric-value text-danger">{{ "%.2f"|format(hasil.rop) }}</div></div>
+    <div class="metric-item"><div class="metric-label">EOQ Optimal</div><div class="metric-value text-success">{{ "%.2f"|format(hasil.eoq) }}</div></div>
+    <div class="metric-item"><div class="metric-label">Frekuensi Pesan</div><div class="metric-value">{{ "%.1f"|format(hasil.frekuensi) }}x/thn</div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

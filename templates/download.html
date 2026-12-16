@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero-info">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+      <h1 class="h3 mb-1"><i class="bi bi-cloud-arrow-down-fill"></i> Download &amp; Install Aplikasi {{ app_name }}</h1>
+      <p class="mb-0">Gunakan {{ app_name }} langsung sebagai aplikasi di Android, iPhone/iPad, dan Laptop Windows tanpa ribet.</p>
+    </div>
+    <button type="button" id="btnPwaInstall" class="btn-sitex d-none">
+      <i class="bi bi-download"></i> Install Aplikasi Sekarang
+    </button>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="retro-window h-100">
+      <div class="retro-titlebar">
+        <span><i class="bi bi-phone-fill"></i> APLIKASI MOBILE (ANDROID &amp; IOS)</span>
+        <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+      </div>
+      <div style="padding:20px;">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="Ikon {{ app_name }}" style="width:64px;height:64px;border:2px solid #12122E;">
+          <div>
+            <div class="fw-bold h5 mb-0">{{ app_name }} Mobile App</div>
+            <div class="small text-muted">PWA Native &bull; Kamera Laporan, Scan QR Gudang &amp; Absensi GPS</div>
+          </div>
+        </div>
+
+        <div id="pwaInstallBanner" class="alert alert-info small py-2 px-3 d-none">
+          Browser Anda siap menginstall aplikasi langsung! Klik tombol <strong>Install Aplikasi Sekarang</strong> di atas atau di bawah ini.
+          <div class="mt-2">
+            <button type="button" id="btnPwaInstallCard" class="btn-sitex btn-sm-touch"><i class="bi bi-download"></i> Install ke Layar Utama</button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded mb-3" style="background:var(--bg-subtle);">
+          <div class="fw-bold small mb-1"><i class="bi bi-android2"></i> Android (Google Chrome):</div>
+          <ol class="small mb-0 ps-3">
+            <li>Buka alamat domain <code>{{ public_url }}</code> di Chrome HP Anda.</li>
+            <li>Ketuk menu titik tiga (kanan atas) &rarr; pilih <strong>Tambahkan ke layar utama / Install app</strong>.</li>
+            <li>Ikon <strong>SiteX</strong> muncul di menu aplikasi HP dan terbuka penuh tanpa bar browser.</li>
+          </ol>
+        </div>
+
+        <div class="p-3 rounded" style="background:var(--bg-subtle);">
+          <div class="fw-bold small mb-1"><i class="bi bi-apple"></i> iPhone / iPad (Safari):</div>
+          <ol class="small mb-0 ps-3">
+            <li>Buka <code>{{ public_url }}</code> di Safari.</li>
+            <li>Ketuk tombol <strong>Share</strong> (ikon kotak panah ke atas) &rarr; pilih <strong>Add to Home Screen</strong>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="retro-window h-100">
+      <div class="retro-titlebar">
+        <span><i class="bi bi-laptop-fill"></i> APLIKASI DESKTOP WINDOWS &amp; QR HP</span>
+        <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+      </div>
+      <div style="padding:20px;">
+        <div class="mb-3">
+          <div class="fw-bold h5 mb-1">Desktop App Launcher (Windows)</div>
+          <p class="small text-muted mb-2">
+            Unduh paket peluncur ringan agar {{ app_name }} terbuka sebagai jendela aplikasi terpisah di Windows (mendukung Edge &amp; Chrome).
+          </p>
+          <a href="{{ url_for('dashboard.download_windows_app') }}" class="btn-sitex">
+            <i class="bi bi-file-earmark-zip-fill"></i> Download SiteX_Inventaris_Desktop_App.zip
+          </a>
+        </div>
+
+        <hr style="border-color:var(--border-subtle);">
+
+        <div class="text-center">
+          <div class="fw-bold small mb-2"><i class="bi bi-qr-code"></i> Scan QR untuk Buka &amp; Install di HP</div>
+          {% if qr_ready %}
+            <div class="d-inline-block p-2 bg-white border rounded">
+              <img src="{{ url_for('dashboard.download_qr_image') }}" alt="QR Download {{ app_name }}" style="width:160px;height:160px;">
+            </div>
+          {% endif %}
+          <div class="small text-muted mt-2">URL Domain Aktif: <code>{{ public_url }}</code></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  const btnTop = document.getElementById('btnPwaInstall');
+  const btnCard = document.getElementById('btnPwaInstallCard');
+  const banner = document.getElementById('pwaInstallBanner');
+
+  function showInstallUi(){
+    if (btnTop) btnTop.classList.remove('d-none');
+    if (banner) banner.classList.remove('d-none');
+  }
+
+  if (window.__sitexInstallPrompt) showInstallUi();
+  window.addEventListener('sitex-install-ready', showInstallUi);
+
+  async function triggerInstall(){
+    const promptEvt = window.__sitexInstallPrompt;
+    if (!promptEvt) return;
+    promptEvt.prompt();
+    try { await promptEvt.userChoice; } catch(e){}
+    window.__sitexInstallPrompt = null;
+    if (btnTop) btnTop.classList.add('d-none');
+    if (banner) banner.classList.add('d-none');
+  }
+
+  if (btnTop) btnTop.addEventListener('click', triggerInstall);
+  if (btnCard) btnCard.addEventListener('click', triggerInstall);
+})();
+</script>
+{% endblock %}

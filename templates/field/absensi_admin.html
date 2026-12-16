@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Riwayat Absensi — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('field.absensi_dashboard') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Absensi</a></div>
+    <h1>Riwayat Absensi Pekerja</h1>
+    <p class="page-subtitle">Daftar kehadiran pekerja lengkap dengan foto bukti dan lokasi GPS.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn-sitex-secondary btn-sm-touch" onclick="loadData()">Muat Ulang</button>
+    <a href="{{ url_for('field.absensi_export') }}" class="btn-sitex btn-sm-touch">{{ icon('download', 16) }} Ekspor Excel</a>
+  </div>
+</div>
+<div id="list"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const FILE_BASE = "{{ url_for('dashboard.serve_private_upload', bucket='attendance', filename='__FILE__') }}";
+async function loadData(){
+  const res = await fetch('/absensi/api/list');
+  const data = await res.json();
+  const listEl = document.getElementById('list');
+  listEl.textContent = '';
+  if(!data.success || !data.data.length){
+    const empty = document.createElement('div');
+    empty.className = 'surface-box text-center text-muted py-4';
+    empty.textContent = 'Belum ada data absensi.';
+    listEl.appendChild(empty);
+    return;
+  }
+  data.data.forEach(i => {
+    const card = document.createElement('div');
+    card.className = 'surface-box d-flex gap-3 align-items-start';
+    if(i.photo){
+      const img = document.createElement('img');
+      img.src = FILE_BASE.replace('__FILE__', encodeURIComponent(i.photo));
+      img.alt = 'Foto absensi ' + (i.name || '');
+      img.style.cssText = 'width:80px;height:100px;object-fit:cover;border-radius:6px;border:1px solid var(--border);';
+      card.appendChild(img);
+    }
+    const info = document.createElement('div');
+    const nameEl = document.createElement('strong');
+    nameEl.textContent = i.name || '-';
+    const meta = document.createElement('div');
+    meta.className = 'small text-muted tabular-nums';
+    meta.textContent = `${i.date} | ${i.time} | Lokasi: ${i.location || '-'}`;
+    const st = document.createElement('span');
+    st.className = 'badge-status badge-ok mt-2';
+    st.textContent = i.status || '';
+    info.appendChild(nameEl);
+    info.appendChild(meta);
+    info.appendChild(st);
+    card.appendChild(info);
+    listEl.appendChild(card);
+  });
+}
+loadData();
+</script>
+{% endblock %}

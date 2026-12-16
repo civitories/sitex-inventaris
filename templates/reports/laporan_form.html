@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block content %}
+<div class="mb-3"><a href="{{ url_for('reports.laporan_dashboard') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Daftar Laporan</a></div>
+<div class="surface-box mx-auto" style="max-width: 780px;">
+  <h1 class="h4 mb-1">{{ 'Edit Laporan Harian' if report else 'Buat Laporan Harian' }}</h1>
+  <p class="text-muted small mb-3">Dirancang cepat untuk diisi langsung dari lokasi proyek (&lt; 2 menit).</p>
+
+  <form method="POST" enctype="multipart/form-data" id="laporanForm" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-7">
+        <label class="form-label small fw-semibold">Proyek *</label>
+        <select name="project_id" id="fProject" class="form-select" required>
+          <option value="">-- Pilih Proyek --</option>
+          {% for p in projects %}
+          <option value="{{ p.id }}" {{ 'selected' if (report and report.project_id==p.id) or (not report and pre_pid==p.id) }}>{{ p.nama }}</option>
+          {% endfor %}
+        </select>
+        <div class="field-error">Pilih proyek terlebih dahulu.</div>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold">Tanggal *</label>
+        <input type="date" name="date" class="form-control" value="{{ report.date if report else today }}" required>
+        <div class="field-error">Tanggal laporan wajib diisi.</div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-4">
+        <label class="form-label small fw-semibold d-flex justify-content-between align-items-center">
+          <span>Cuaca</span>
+          <button type="button" id="btnAutoWeather" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" style="font-size:0.76rem;">
+            <i class="bi bi-cloud-sun"></i> Auto BMKG
+          </button>
+        </label>
+        <select name="weather" id="fWeather" class="form-select">
+          {% for w in weather_options %}<option value="{{ w }}" {{ 'selected' if report and report.weather==w }}>{{ w }}</option>{% endfor %}
+        </select>
+        <div id="bmkgWeatherInfo" class="small text-muted mt-1" style="font-size:0.75rem;"></div>
+      </div>
+      <div class="col-6 col-md-4">
+        <label class="form-label small fw-semibold">Jumlah Pekerja</label>
+        <input type="number" min="0" name="worker_count" class="form-control tabular-nums" value="{{ report.worker_count if report else 0 }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Pengawas / PIC</label>
+        <input type="text" name="pic" class="form-control" value="{{ report.pic if report else (current_user.nama_lengkap or current_user.username) }}">
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label small fw-semibold">Pekerjaan Hari Ini *</label>
+      <textarea name="activities" id="fActivities" class="form-control" rows="3" required placeholder="Contoh: Pengecoran kolom K1-K4, pemasangan bata lantai 1...">{{ report.activities if report else '' }}</textarea>
+      <div class="field-error">Isi ringkasan pekerjaan hari ini.</div>
+    </div>
+
+    <div class="mb-3 p-3 border rounded bg-light">
+      <label class="form-label small fw-semibold d-flex align-items-center gap-2 mb-2">
+        {{ icon('camera') }} <span>Foto Lapangan (Kamera HP / Galeri)</span>
+      </label>
+      <input type="file" name="photos" id="photoInput" class="form-control" accept="image/jpeg,image/png,image/webp" capture="environment" multiple onchange="previewPhotos(this)">
+      <div id="photoPreviewGrid" class="row g-2 mt-2"></div>
+      <input type="text" name="photo_caption" class="form-control form-control-sm mt-2" placeholder="Keterangan singkat foto (opsional)">
+    </div>
+
+    <div id="bmkgNowcastBox" class="alert alert-warning py-2 px-3 mb-3 d-none">
+      <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+        <div class="small">
+          <strong><i class="bi bi-exclamation-triangle-fill"></i> Peringatan Dini BMKG:</strong>
+          <span id="bmkgNowcastText"></span>
+        </div>
+        <button type="button" id="btnCopyNowcast" class="btn-sitex-secondary btn-sm-touch">Salin ke Kendala</button>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label small fw-semibold">Kendala Lapangan (jika ada)</label>
+      <textarea name="obstacles" id="fObstacles" class="form-control" rows="2" placeholder="Kosongkan jika pekerjaan lancar">{{ report.obstacles if report else '' }}</textarea>
+    </div>
+
+    <details class="mb-3 border rounded p-2">
+      <summary class="small fw-semibold text-muted" style="cursor:pointer;">Opsi Tambahan (Progres %, Jenis Laporan, Status)</summary>
+      <div class="row g-2 mt-2">
+        <div class="col-md-4">
+          <label class="form-label small">Jenis</label>
+          <select name="type" class="form-select form-select-sm">{% for t in report_types %}<option value="{{ t }}" {{ 'selected' if report and report.type==t }}>{{ t }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small">Status</label>
+          <select name="status" class="form-select form-select-sm">{% for s in report_statuses %}<option value="{{ s }}" {{ 'selected' if report and report.status==s }}>{{ s }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small">Rencana %</label>
+          <input type="number" step="0.1" min="0" max="100" name="plan" class="form-control form-control-sm" value="{{ report.plan if report else 0 }}">
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small">Realisasi %</label>
+          <input type="number" step="0.1" min="0" max="100" name="actual" class="form-control form-control-sm" value="{{ report.actual if report else 0 }}">
+        </div>
+        <div class="col-12">
+          <label class="form-label small">Catatan Tambahan</label>
+          <textarea name="notes" id="fNotes" class="form-control form-control-sm" rows="2">{{ report.notes if report else '' }}</textarea>
+        </div>
+      </div>
+    </details>
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="small text-muted">
+        <span id="draftStatus"></span>
+        <button type="button" id="clearDraftBtn" class="btn btn-link btn-sm p-0 ms-2 d-none" onclick="clearDraft()">Hapus draft</button>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('reports.laporan_dashboard') }}" class="btn-sitex-secondary">Batal</a>
+        <button type="submit" class="btn-sitex px-4">Simpan Laporan</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function previewPhotos(input){
+  const grid = document.getElementById('photoPreviewGrid');
+  grid.textContent = '';
+  if(!input.files) return;
+  Array.from(input.files).forEach(file => {
+    const col = document.createElement('div');
+    col.className = 'col-4 col-md-3';
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(file);
+    img.className = 'img-fluid rounded border';
+    img.style.cssText = 'height:90px;width:100%;object-fit:cover;';
+    col.appendChild(img);
+    grid.appendChild(col);
+  });
+}
+
+const DRAFT_KEY = 'sitex_daily_report_draft_v2';
+function clearDraft(){
+  try { localStorage.removeItem(DRAFT_KEY); } catch(e){}
+  document.getElementById('draftStatus').textContent = 'Draft dihapus.';
+  document.getElementById('clearDraftBtn').classList.add('d-none');
+}
+(function(){
+  const isNew = {{ 'true' if not report else 'false' }};
+  if(!isNew) return;
+  const act = document.getElementById('fActivities');
+  const obs = document.getElementById('fObstacles');
+  const nts = document.getElementById('fNotes');
+  const proj = document.getElementById('fProject');
+  const statusEl = document.getElementById('draftStatus');
+  const clearBtn = document.getElementById('clearDraftBtn');
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
+    if(saved.activities && !act.value) act.value = saved.activities;
+    if(saved.obstacles && !obs.value) obs.value = saved.obstacles;
+    if(saved.notes && !nts.value) nts.value = saved.notes;
+    if(saved.project_id && !proj.value) proj.value = saved.project_id;
+    if(saved.activities || saved.obstacles || saved.notes){
+      statusEl.textContent = 'Draft dipulihkan (' + (saved.savedAt || 'otomatis') + ').';
+      clearBtn.classList.remove('d-none');
+    }
+  } catch(e){}
+  function saveDraft(){
+    try {
+      const now = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        project_id: proj.value, activities: act.value, obstacles: obs.value, notes: nts.value, savedAt: now
+      }));
+      statusEl.textContent = 'Draft tersimpan otomatis pukul ' + now;
+      clearBtn.classList.remove('d-none');
+    } catch(e){}
+  }
+  [proj, act, obs, nts].forEach(el => el.addEventListener('input', saveDraft));
+  document.getElementById('laporanForm').addEventListener('submit', function(){
+    if(this.checkValidity()) try { localStorage.removeItem(DRAFT_KEY); } catch(e){}
+  });
+})();
+
+(function(){
+  const PROJECT_ADM4_MAP = {
+    {% for p in projects %}
+    "{{ p.id }}": {{ (p.adm4_code or '')|tojson }},
+    {% endfor %}
+  };
+  const projSel = document.getElementById('fProject');
+  const weatherSel = document.getElementById('fWeather');
+  const btnAuto = document.getElementById('btnAutoWeather');
+  const infoEl = document.getElementById('bmkgWeatherInfo');
+  const nowcastBox = document.getElementById('bmkgNowcastBox');
+  const nowcastTxt = document.getElementById('bmkgNowcastText');
+  const btnCopyNowcast = document.getElementById('btnCopyNowcast');
+  const obsEl = document.getElementById('fObstacles');
+  const isNew = {{ 'true' if not report else 'false' }};
+  if (!projSel || !weatherSel || !btnAuto) return;
+
+  async function fetchProjectWeather(silentIfMissing){
+    const pid = projSel.value;
+    if (!pid) {
+      if (!silentIfMissing && infoEl) infoEl.textContent = 'Pilih proyek terlebih dahulu.';
+      return;
+    }
+    if (infoEl) infoEl.textContent = 'Mengambil data cuaca BMKG...';
+    btnAuto.disabled = true;
+    try {
+      const r = await fetch('/laporan/api/project-weather/' + encodeURIComponent(pid), { headers: { 'Accept': 'application/json' } });
+      const d = await r.json();
+      if (!d.success) {
+        if (infoEl) infoEl.textContent = silentIfMissing ? '' : (d.message || 'Wilayah BMKG belum diatur.');
+        if (nowcastBox) nowcastBox.classList.add('d-none');
+        return;
+      }
+      if (d.weather_option) weatherSel.value = d.weather_option;
+      if (infoEl) {
+        infoEl.textContent = d.weather_desc + ' (' + d.tmin + '-' + d.tmax + ' C, hujan ' + d.tp_total + ' mm) - ' + (d.lokasi_label || d.adm4);
+      }
+      if (nowcastBox && nowcastTxt) {
+        if (d.nowcast_title) {
+          nowcastTxt.textContent = d.nowcast_title + (d.nowcast_desc ? ' — ' + d.nowcast_desc : '');
+          nowcastBox.classList.remove('d-none');
+        } else {
+          nowcastBox.classList.add('d-none');
+        }
+      }
+    } catch(e) {
+      if (infoEl && !silentIfMissing) infoEl.textContent = 'Gagal memuat cuaca BMKG.';
+    } finally {
+      btnAuto.disabled = false;
+    }
+  }
+
+  btnAuto.addEventListener('click', function(){ fetchProjectWeather(false); });
+  projSel.addEventListener('change', function(){
+    if (PROJECT_ADM4_MAP[projSel.value]) {
+      fetchProjectWeather(true);
+    } else if (infoEl) {
+      infoEl.textContent = '';
+      if (nowcastBox) nowcastBox.classList.add('d-none');
+    }
+  });
+  if (btnCopyNowcast && obsEl && nowcastTxt) {
+    btnCopyNowcast.addEventListener('click', function(){
+      const val = nowcastTxt.textContent.trim();
+      if (!val) return;
+      obsEl.value = obsEl.value.trim() ? (obsEl.value.trim() + '\n[Cuaca BMKG] ' + val) : ('[Cuaca BMKG] ' + val);
+    });
+  }
+  if (isNew && projSel.value && PROJECT_ADM4_MAP[projSel.value]) {
+    fetchProjectWeather(true);
+  }
+})();
+</script>
+{% endblock %}

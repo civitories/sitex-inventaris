@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Project Manager — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('engineering.engineering_hub') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Engineering</a></div>
+    <h1>Jadwal &amp; Kurva-S Proyek</h1>
+    <p class="page-subtitle">Pantau jadwal pekerjaan, Gantt chart, Kurva-S rencana vs realisasi, dan deviasi progres.</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('projects.projects_list') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('folder', 20) }}<h2 class="h6 fw-bold mb-0">Daftar Proyek</h2></div>
+        <p class="small text-muted mb-0">Kelola proyek aktif, anggaran, dan item WBS di tab Jadwal.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('engineering.pm_jadwal_proyek') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('chart', 20) }}<h2 class="h6 fw-bold mb-0">Jadwal (Gantt Chart)</h2></div>
+        <p class="small text-muted mb-0">Linimasa tanggal mulai, selesai, dan durasi setiap pekerjaan.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('engineering.pm_kurva_s') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('chart', 20) }}<h2 class="h6 fw-bold mb-0">Kurva-S</h2></div>
+        <p class="small text-muted mb-0">Grafik perbandingan garis rencana vs realisasi dan deviasi.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('engineering.pm_dashboard') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('dashboard', 20) }}<h2 class="h6 fw-bold mb-0">Ringkasan Deviasi</h2></div>
+        <p class="small text-muted mb-0">Status keterlambatan atau percepatan progres pekerjaan.</p>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}

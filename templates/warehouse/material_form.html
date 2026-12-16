@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ 'Edit Material' if material else 'Tambah Material Baru' }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('warehouse.wh_materials') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Daftar Material</a></div>
+    <h1>{{ 'Edit Material' if material else 'Tambah Material Baru' }}</h1>
+    <p class="page-subtitle">Isi detail satuan, stok minimum, dan perkiraan harga material.</p>
+  </div>
+</div>
+
+<div class="surface-box" style="max-width:860px;">
+  <form method="POST" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Kode Material</label>
+        <input type="text" name="code" class="form-control" placeholder="Contoh: MAT-001" value="{{ material.code if material else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Nama Material <span class="text-danger">*</span></label>
+        <input type="text" name="name" class="form-control" required placeholder="Contoh: Semen Portland 50kg" value="{{ material.name if material else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Kategori</label>
+        <select name="category" class="form-select">
+          {% for c in ['Umum','Struktur','Finishing','MEP','Elektrikal','Plumbing','Lainnya'] %}
+          <option value="{{ c }}" {{ 'selected' if material and material.category==c }}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Satuan <span class="text-danger">*</span></label>
+        <input type="text" name="unit" class="form-control" required placeholder="zak, batang, m3, kg" value="{{ material.unit if material else '' }}">
+      </div>
+      {% if not material %}
+      <div class="col-md-4">
+        <label class="form-label">Stok Awal</label>
+        <input type="number" step="any" min="0" name="stock" class="form-control tabular-nums" value="0">
+      </div>
+      {% endif %}
+      <div class="col-md-4">
+        <label class="form-label">Minimum Stok</label>
+        <input type="number" step="any" min="0" name="min_stock" class="form-control tabular-nums" value="{{ material.min_stock if material else 0 }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Harga Satuan (Rp)</label>
+        <input type="number" step="any" min="0" name="harga_satuan" class="form-control tabular-nums" value="{{ material.harga_satuan if material else 0 }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Lokasi Gudang</label>
+        <input type="text" name="location" class="form-control" placeholder="Contoh: Gudang Utama A" value="{{ material.location if material else '' }}">
+      </div>
+      <div class="col-12">
+        <label class="form-label">Catatan</label>
+        <textarea name="notes" class="form-control" rows="2">{{ material.notes if material else '' }}</textarea>
+      </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-end gap-2">
+      <a href="{{ url_for('warehouse.wh_materials') }}" class="btn-sitex-secondary">Batal</a>
+      <button type="submit" class="btn-sitex">{{ icon('check', 16) }} Simpan Material</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

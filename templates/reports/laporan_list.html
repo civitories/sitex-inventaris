@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Laporan Harian &amp; Proyek</h1>
+    <p class="page-subtitle">Dokumentasi aktivitas harian lapangan beserta foto dan ekspor PDF.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('reports.laporan_form') }}" class="btn-sitex">{{ icon('camera') }} <span>Buat Laporan Harian</span></a>
+    <form method="POST" action="{{ url_for('reports.laporan_auto_prefill') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn-sitex-secondary">Generate Draft Hari Ini</button>
+    </form>
+  </div>
+</div>
+
+<div class="surface-box">
+  <form method="GET" class="row g-2 mb-3">
+    <div class="col-md-10">
+      <select name="project_id" class="form-select" onchange="this.form.submit()">
+        <option value="">-- Semua Proyek --</option>
+        {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if project_id==p.id }}>{{ p.nama }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2"><a href="{{ url_for('reports.laporan_dashboard') }}" class="btn-sitex-secondary w-100">Reset</a></div>
+  </form>
+
+  {% if reports %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead><tr><th>Tanggal</th><th>Proyek</th><th>Jenis</th><th>Cuaca</th><th>PIC</th><th class="text-end">Foto</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td class="tabular-nums">{{ r.date|nice_date }}</td>
+          <td><strong>{{ r.project or 'Umum' }}</strong></td>
+          <td>{{ r.type }}</td>
+          <td>{{ r.weather or '-' }}</td>
+          <td>{{ r.pic or '-' }}</td>
+          <td class="text-end tabular-nums">{{ photo_counts.get(r.id, 0) }}</td>
+          <td><span class="badge-status badge-neutral">{{ r.status }}</span></td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('reports.laporan_detail', rid=r.id) }}" class="btn-sitex-secondary btn-sm-touch">Buka</a>
+            <a href="{{ url_for('reports.laporan_pdf', rid=r.id) }}" class="btn-sitex-secondary btn-sm-touch">PDF</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada laporan harian tercatat.', 'Buat Laporan Harian Pertama', url_for('reports.laporan_form')) }}
+  {% endif %}
+</div>
+{% endblock %}

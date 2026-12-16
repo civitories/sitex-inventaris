@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Form Inspeksi QC — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('qc.qc_hub') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Kembali ke QC</a></div>
+    <h1>Form Inspeksi QC</h1>
+    <p class="page-subtitle">Pilih checklist standar dan catat hasil pemeriksaan mutu di lapangan.</p>
+  </div>
+</div>
+
+<form method="POST" enctype="multipart/form-data" class="surface-box" data-validate novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <label for="formCode" class="form-label">Template Checklist <span class="text-danger">*</span></label>
+      <select name="form_code" class="form-select" id="formCode" onchange="renderTemplateItems()">
+        {% for code, tpl in qc_templates.items() %}
+        <option value="{{ code }}">{{ code }} — {{ tpl.name }} ({{ tpl.category }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Proyek</label>
+      <select name="project_id" class="form-select">
+        <option value="">-- Tanpa proyek (isi manual) --</option>
+        {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if last_project_id and last_project_id == p.id }}>{{ p.nama }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Nama Proyek (jika manual)</label>
+      <input type="text" name="project" class="form-control" placeholder="Opsional jika tidak memilih proyek">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Lokasi / Area <span class="text-danger">*</span></label>
+      <input type="text" name="location" class="form-control" required placeholder="Contoh: Lantai 2 Zona B">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Inspector <span class="text-danger">*</span></label>
+      <input type="text" name="inspector" class="form-control" required value="{{ current_user.nama_lengkap or current_user.username }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Tanggal Inspeksi <span class="text-danger">*</span></label>
+      <input type="date" name="inspection_date" class="form-control" value="{{ today }}" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Foto Lapangan (Opsional)</label>
+      <input type="file" name="photo" class="form-control" accept="image/jpeg,image/png,image/webp" capture="environment">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Catatan Umum</label>
+      <input type="text" name="notes" class="form-control" placeholder="Ringkasan temuan atau kondisi">
+    </div>
+  </div>
+
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('check', 18) }} Daftar Item Pemeriksaan</h2>
+  </div>
+  <div id="templateItems"></div>
+
+  <div class="mt-4 d-flex justify-content-end gap-2">
+    <a href="{{ url_for('qc.qc_hub') }}" class="btn-sitex-secondary">Batal</a>
+    <button type="submit" class="btn-sitex">{{ icon('check', 16) }} Simpan Inspeksi QC</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const TEMPLATES = {{ qc_templates|tojson }};
+function renderTemplateItems(){
+  const code = document.getElementById('formCode').value;
+  const tpl = TEMPLATES[code];
+  const container = document.getElementById('templateItems');
+  container.textContent = '';
+  if(!tpl) return;
+  tpl.items.forEach((itemObj, idx) => {
+    const isManual = !!tpl.manual;
+    const itemText = (typeof itemObj === 'object') ? itemObj.text : itemObj;
+    const isKritis = (typeof itemObj === 'object' && !!itemObj.kritis);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'border rounded p-3 mb-2';
+    wrap.style.background = 'var(--bg-subtle)';
+    wrap.style.borderColor = 'var(--border)';
+    const row = document.createElement('div');
+    row.className = 'd-flex justify-content-between align-items-center flex-wrap gap-2';
+
+    const left = document.createElement('div');
+    left.className = 'flex-grow-1';
+    const title = document.createElement('strong');
+    title.textContent = (idx + 1) + '. ' + itemText;
+    left.appendChild(title);
+    if(isKritis){
+      const badge = document.createElement('span');
+      badge.className = 'badge-status badge-bad ms-2';
+      badge.textContent = 'KRITIS';
+      left.appendChild(badge);
+    }
+    if(isManual){
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.name = 'item_manual_' + idx;
+      inp.className = 'form-control mt-2';
+      inp.placeholder = 'Tulis item pemeriksaan manual...';
+      left.appendChild(inp);
+    }
+
+    const right = document.createElement('div');
+    right.className = 'd-flex gap-2 flex-wrap';
+    const sel = document.createElement('select');
+    sel.name = 'item_result_' + idx;
+    sel.className = 'form-select';
+    sel.style.width = '140px';
+    [['OK','OK'], ['NOK','Tidak OK'], ['N/A','N/A']].forEach(([val, lbl]) => {
+      const opt = document.createElement('option');
+      opt.value = val; opt.textContent = lbl;
+      sel.appendChild(opt);
+    });
+    const noteInp = document.createElement('input');
+    noteInp.type = 'text';
+    noteInp.name = 'item_note_' + idx;
+    noteInp.className = 'form-control';
+    noteInp.style.width = '220px';
+    noteInp.placeholder = 'Catatan...';
+    right.appendChild(sel);
+    right.appendChild(noteInp);
+
+    row.appendChild(left);
+    row.appendChild(right);
+    wrap.appendChild(row);
+    container.appendChild(wrap);
+  });
+}
+renderTemplateItems();
+</script>
+{% endblock %}

@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Prakiraan Cuaca BMKG &amp; Rekomendasi Kerja — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Prakiraan Cuaca BMKG &amp; Rekomendasi Kerja</h1>
+    <p class="page-subtitle">Terintegrasi resmi dengan data prakiraan per 3 jam &amp; peringatan dini (Nowcast) BMKG untuk seluruh Provinsi, Kabupaten/Kota, Kecamatan, hingga Kelurahan/Desa di Indonesia.</p>
+  </div>
+  <div>
+    <span class="badge-status badge-ok"><i class="bi bi-broadcast-pin"></i> Sumber Resmi BMKG</span>
+  </div>
+</div>
+
+<!-- Mode 1: Cari Cepat Kota / Kode ADM4 + Preset Kota -->
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title"><i class="bi bi-search"></i> Cari Cepat Kota / Kode Wilayah BMKG (ADM4)</h2>
+  </div>
+  <form method="POST" class="row g-2" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-9">
+      <input type="text" name="kota" class="form-control" placeholder="Ketik nama kota/kabupaten (contoh: Samarinda, Balikpapan, IKN, Bandung, Surabaya) atau kode ADM4 (contoh: 64.72.03.1007)..." value="{{ kota_input }}" required>
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn-sitex w-100"><i class="bi bi-cloud-sun"></i> Cek Cuaca BMKG</button>
+    </div>
+  </form>
+  {% if quick_presets %}
+  <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">
+    <span class="small text-muted fw-semibold">Lokasi Cepat:</span>
+    {% for p in quick_presets %}
+    <a href="{{ url_for('field.cuaca_index', adm4=p.adm4) }}" class="btn-sitex-secondary btn-sm-touch text-decoration-none {{ 'active' if selected_adm4 == p.adm4 }}">
+      {{ p.kotkab | replace('Kota Adm. ', '') | replace('Kota ', '') | replace('Kabupaten ', '') }}
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Mode 2: Pemilih Wilayah Lengkap Seluruh Indonesia (38 Provinsi -> Kab/Kota -> Kecamatan -> Kel/Desa) -->
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title"><i class="bi bi-geo-alt-fill"></i> Pilih Wilayah Lengkap Seluruh Indonesia (BMKG ADM4)</h2>
+    <span class="small text-muted">38 Provinsi &bull; Kab/Kota &bull; Kecamatan &bull; Kel/Desa</span>
+  </div>
+  <form method="POST" id="bmkgRegionForm" class="row g-2 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="fallback_label" id="fallbackLabelInput" value="">
+    <div class="col-md-3">
+      <label class="form-label small" for="selProv">1. Provinsi</label>
+      <select id="selProv" name="prov_code" class="form-select">
+        <option value="">-- Pilih Provinsi --</option>
+        {% for p in provinces %}
+        <option value="{{ p.code }}" {{ 'selected' if p.code == prov_code }}>{{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small" for="selReg">2. Kabupaten / Kota</label>
+      <select id="selReg" name="reg_code" class="form-select" data-selected="{{ reg_code }}" disabled>
+        <option value="">-- Pilih Kab/Kota --</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small" for="selDist">3. Kecamatan</label>
+      <select id="selDist" name="dist_code" class="form-select" data-selected="{{ dist_code }}" disabled>
+        <option value="">-- Pilih Kecamatan --</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small" for="selVil">4. Kelurahan / Desa</label>
+      <select id="selVil" name="adm4" class="form-select" data-selected="{{ selected_adm4 }}" disabled required>
+        <option value="">-- Pilih Kel/Desa --</option>
+      </select>
+    </div>
+    <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
+      <span class="small text-muted" id="wilayahStatusText">Pilih provinsi hingga kelurahan/desa untuk menarik data resmi BMKG.</span>
+      <button type="submit" id="btnFetchWilayah" class="btn-sitex" disabled><i class="bi bi-cloud-download"></i> Ambil Data BMKG Wilayah Ini</button>
+    </div>
+  </form>
+</div>
+
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+{% if fallback_info and fallback_info.used %}
+<div class="alert alert-info">
+  <i class="bi bi-info-circle-fill"></i> <strong>Penyesuaian Titik Wilayah Otomatis:</strong> {{ fallback_info.note }}
+</div>
+{% endif %}
+
+{% if lokasi_options and lokasi_options|length > 1 %}
+<div class="surface-box">
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="kota" value="{{ kota_input }}">
+    <label for="lokasiSel" class="form-label">Pilih Titik Kelurahan/Desa BMKG:</label>
+    <select id="lokasiSel" name="lokasi_idx" class="form-select" onchange="this.form.submit()">
+      {% for opt in lokasi_options %}
+      <option value="{{ loop.index0 }}" {{ 'selected' if loop.index0 == lokasi_selected }}>{{ opt.label }} ({{ opt.adm4 }})</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+{% endif %}
+
+<!-- Peringatan Dini Cuaca Ekstrem BMKG (Nowcast) -->
+{% if nowcast_alerts %}
+{% set matched_alerts = nowcast_alerts | selectattr('is_match') | list %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title"><i class="bi bi-exclamation-triangle-fill" style="color:var(--retro-orange-ink);"></i> Peringatan Dini Cuaca Ekstrem BMKG (Nowcast)</h2>
+    <span class="badge-status {{ 'badge-bad' if matched_alerts else 'badge-warn' }} tabular-nums">
+      {% if matched_alerts %}{{ matched_alerts|length }} peringatan di wilayah ini{% else %}{{ nowcast_alerts|length }} peringatan nasional aktif{% endif %}
+    </span>
+  </div>
+  {% for a in nowcast_alerts[:4] %}
+  <div class="p-3 mb-2 rounded" style="background:var(--bg-subtle);border-left:4px solid {{ '#C83E2B' if a.is_match else 'var(--retro-gold)' }};">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div class="fw-bold small">
+        {% if a.is_match %}<span class="badge-status badge-bad me-1">SESUAI PROVINSI</span>{% endif %}
+        {{ a.title }}
+      </div>
+      {% if a.pub_date %}<span class="small text-muted tabular-nums">{{ a.pub_date }}</span>{% endif %}
+    </div>
+    <div class="small mt-1">{{ a.description }}</div>
+    {% if a.link %}
+    <div class="mt-1"><a href="{{ a.link }}" target="_blank" rel="noopener noreferrer" class="small fw-semibold">Lihat detail resmi BMKG &rarr;</a></div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if lokasi %}
+<!-- Header Lokasi & Ringkasan Harian BMKG -->
+<div class="surface-box">
+  <div class="surface-header">
+    <div>
+      <h2 class="surface-title mb-1">{{ icon('cloud', 18) }} {{ lokasi.desa or '-' }}, Kec. {{ lokasi.kecamatan or '-' }}, {{ lokasi.kotkab or '-' }}</h2>
+      <div class="small text-muted">
+        Provinsi {{ lokasi.provinsi or '-' }} &bull; Kode ADM4: <code>{{ lokasi.adm4 }}</code> &bull; Zona Waktu: {{ lokasi.timezone }}
+        {% if lokasi.lat and lokasi.lon %} &bull; Koordinat: {{ lokasi.lat }}, {{ lokasi.lon }}{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="row g-2">
+    {% for d in harian_list %}
+    <div class="col-6 col-md-3">
+      <div class="p-3 border rounded h-100" style="border-color:var(--border) !important;background:var(--bg-subtle);">
+        <div class="small fw-semibold">
+          {{ d.tanggal_pendek }}
+          {% if d.is_today %}<span class="badge-status badge-ok">Hari Ini</span>{% endif %}
+          {% if d.angin_kencang %}<span class="badge-status badge-bad">Angin Kencang</span>{% endif %}
+        </div>
+        <div class="small fw-bold mt-1" style="color:var(--retro-teal-ink);">{{ d.desc }}</div>
+        <div class="fw-bold mt-2 tabular-nums">{{ d.tmin }}&ndash;{{ d.tmax }} &deg;C</div>
+        <div class="small text-muted tabular-nums">Kelembapan: {{ d.hu_min }}&ndash;{{ d.hu_max }}%</div>
+        <div class="small text-muted tabular-nums">Curah hujan: {{ d.tp_total }} mm ({{ d.hujan }}%)</div>
+        <div class="small text-muted tabular-nums">Angin maks: {{ d.ws_max }} km/jam</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Detail Prakiraan Per 3 Jam BMKG -->
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title"><i class="bi bi-clock-history"></i> Detail Prakiraan BMKG Per 3 Jam</h2>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    {% for d in harian_list %}
+    <button type="button" class="btn-sitex-secondary btn-sm-touch bmkg-day-tab {{ 'active' if loop.first }}" data-day-target="bmkg-day-{{ d.idx }}">
+      {{ d.tanggal_pendek }}
+    </button>
+    {% endfor %}
+  </div>
+  {% for d in harian_list %}
+  <div id="bmkg-day-{{ d.idx }}" class="bmkg-day-pane {{ '' if loop.first else 'd-none' }}">
+    <div class="small fw-bold mb-2">{{ d.tanggal_panjang }} &mdash; Kondisi dominan: {{ d.desc }}</div>
+    <div class="table-scroll-wrap">
+      <table class="table-excel">
+        <thead>
+          <tr>
+            <th>Jam Lokal</th>
+            <th>Cuaca BMKG</th>
+            <th class="num">Suhu (&deg;C)</th>
+            <th class="num">Kelembapan</th>
+            <th class="num">Curah Hujan</th>
+            <th class="num">Angin</th>
+            <th class="num">Tutupan Awan</th>
+            <th>Jarak Pandang</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in d.slots %}
+          <tr>
+            <td class="tabular-nums fw-semibold">{{ s.jam }}</td>
+            <td>{{ s.weather_desc }}</td>
+            <td class="num tabular-nums">{{ s.t }} &deg;C</td>
+            <td class="num tabular-nums">{{ s.hu }}%</td>
+            <td class="num tabular-nums">{{ s.tp }} mm</td>
+            <td class="num tabular-nums">{{ s.ws }} km/j ({{ s.wd }})</td>
+            <td class="num tabular-nums">{{ s.tcc }}%</td>
+            <td>{{ s.vs_text }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Rekomendasi Pekerjaan Konstruksi -->
+{% for m in minggu_rekomendasi %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ m.label }} ({{ m.mulai }} s/d {{ m.akhir }})</h2>
+    <span class="badge-status {{ 'badge-warn' if m.hujan_avg > 50 else 'badge-ok' }} tabular-nums">Rata-rata risiko hujan {{ m.hujan_avg }}% &bull; Total {{ m.tp_sum }} mm</span>
+  </div>
+  {% for rek in m.rekomendasi %}
+  <div class="p-3 mb-2 rounded" style="background:var(--bg-subtle);border-left:4px solid {{ '#C83E2B' if rek.jenis=='K3' else ('var(--accent)' if rek.jenis=='DALAM' else 'var(--status-ok)') }};">
+    <div class="fw-bold mb-1">
+      {% if rek.jenis == 'DALAM' %}Pekerjaan Dalam Ruangan
+      {% elif rek.jenis == 'K3' %}Peringatan K3 &amp; Keamanan Angin Kencang
+      {% else %}Pekerjaan Luar Ruangan{% endif %}
+    </div>
+    <ul class="small mb-1">{% for p in rek.pekerjaan %}<li>{{ p }}</li>{% endfor %}</ul>
+    <div class="small text-muted">{{ rek.catatan }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endif %}
+
+<div class="surface-box">
+  <div class="small text-muted">
+    <i class="bi bi-info-circle"></i> <strong>Atribusi Resmi:</strong> Sumber data prakiraan cuaca &amp; peringatan dini berasal dari <strong>BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)</strong> melalui layanan data terbuka <code>api.bmkg.go.id</code> &amp; <code>bmkg.go.id/alerts/nowcast/id</code>.
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  const selProv = document.getElementById('selProv');
+  const selReg = document.getElementById('selReg');
+  const selDist = document.getElementById('selDist');
+  const selVil = document.getElementById('selVil');
+  const btnFetch = document.getElementById('btnFetchWilayah');
+  const statusEl = document.getElementById('wilayahStatusText');
+
+  function setOptions(selectEl, items, placeholder, selectedVal) {
+    selectEl.innerHTML = '';
+    const opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = placeholder;
+    selectEl.appendChild(opt0);
+    items.forEach(function(it){
+      const opt = document.createElement('option');
+      opt.value = it.code;
+      opt.textContent = it.name;
+      if (selectedVal && it.code === selectedVal) opt.selected = true;
+      selectEl.appendChild(opt);
+    });
+    selectEl.disabled = items.length === 0;
+  }
+
+  function updateSubmitState() {
+    if (btnFetch) btnFetch.disabled = !selVil.value;
+  }
+
+  async function loadChildren(url, targetSel, placeholder, preselected) {
+    targetSel.disabled = true;
+    targetSel.innerHTML = '<option value="">Memuat data wilayah...</option>';
+    try {
+      const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      const json = await resp.json();
+      if (!resp.ok || !json.success) throw new Error(json.message || 'Gagal memuat');
+      setOptions(targetSel, json.data || [], placeholder, preselected);
+      if (statusEl) statusEl.textContent = 'Wilayah siap dipilih sampai tingkat Kelurahan/Desa.';
+      return true;
+    } catch (err) {
+      setOptions(targetSel, [], placeholder, '');
+      if (statusEl) statusEl.textContent = 'Gagal memuat daftar wilayah. Anda tetap bisa menggunakan pencarian cepat di atas.';
+      return false;
+    }
+  }
+
+  if (selProv) {
+    selProv.addEventListener('change', async function(){
+      setOptions(selReg, [], '-- Pilih Kab/Kota --', '');
+      setOptions(selDist, [], '-- Pilih Kecamatan --', '');
+      setOptions(selVil, [], '-- Pilih Kel/Desa --', '');
+      updateSubmitState();
+      if (selProv.value) {
+        await loadChildren('/cuaca/api/wilayah/regencies/' + encodeURIComponent(selProv.value), selReg, '-- Pilih Kab/Kota --', '');
+      }
+    });
+
+    selReg.addEventListener('change', async function(){
+      setOptions(selDist, [], '-- Pilih Kecamatan --', '');
+      setOptions(selVil, [], '-- Pilih Kel/Desa --', '');
+      updateSubmitState();
+      if (selReg.value) {
+        await loadChildren('/cuaca/api/wilayah/districts/' + encodeURIComponent(selReg.value), selDist, '-- Pilih Kecamatan --', '');
+      }
+    });
+
+    selDist.addEventListener('change', async function(){
+      setOptions(selVil, [], '-- Pilih Kel/Desa --', '');
+      updateSubmitState();
+      if (selDist.value) {
+        await loadChildren('/cuaca/api/wilayah/villages/' + encodeURIComponent(selDist.value), selVil, '-- Pilih Kel/Desa --', '');
+      }
+    });
+
+    selVil.addEventListener('change', function(){
+      updateSubmitState();
+      const lblEl = document.getElementById('fallbackLabelInput');
+      if (lblEl) {
+        const parts = [selVil, selDist, selReg, selProv].map(function(s){
+          const o = s && s.options && s.selectedIndex >= 0 ? s.options[s.selectedIndex] : null;
+          return (o && o.value) ? o.textContent.trim() : '';
+        }).filter(Boolean);
+        lblEl.value = parts.join(', ');
+      }
+    });
+
+    (async function hydrateInitial(){
+      const initProv = selProv.value;
+      const initReg = selReg.dataset.selected || '';
+      const initDist = selDist.dataset.selected || '';
+      const initVil = selVil.dataset.selected || '';
+      if (initProv) {
+        const okReg = await loadChildren('/cuaca/api/wilayah/regencies/' + encodeURIComponent(initProv), selReg, '-- Pilih Kab/Kota --', initReg);
+        if (okReg && selReg.value) {
+          const okDist = await loadChildren('/cuaca/api/wilayah/districts/' + encodeURIComponent(selReg.value), selDist, '-- Pilih Kecamatan --', initDist);
+          if (okDist && selDist.value) {
+            await loadChildren('/cuaca/api/wilayah/villages/' + encodeURIComponent(selDist.value), selVil, '-- Pilih Kel/Desa --', initVil);
+          }
+        }
+      }
+      updateSubmitState();
+    })();
+  }
+
+  document.querySelectorAll('.bmkg-day-tab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.bmkg-day-tab').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      const targetId = btn.getAttribute('data-day-target');
+      document.querySelectorAll('.bmkg-day-pane').forEach(function(pane){
+        pane.classList.toggle('d-none', pane.id !== targetId);
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

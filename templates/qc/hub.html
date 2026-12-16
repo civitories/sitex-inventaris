@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import term_tip %}
+{% block title %}Quality Control &amp; Temuan — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Quality Control &amp; Catatan Temuan</h1>
+    <p class="page-subtitle">Inspeksi mutu pekerjaan, checklist lapangan, dan pencatatan temuan ketidaksesuaian {{ term_tip('NCR (Non-Conformance Report) mencatat pekerjaan atau material yang belum memenuhi spesifikasi agar segera diperbaiki.') }}.</p>
+  </div>
+  {% if not current_user.is_read_only %}
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('qc.qc_form') }}" class="btn-sitex">{{ icon('check', 16) }} Form Inspeksi Baru</a>
+    <a href="{{ url_for('qc.qc_ncr_new') }}" class="btn-sitex-secondary">{{ icon('alert', 16) }} Catat Temuan (NCR)</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('qc.qc_form') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('check', 20) }}<h2 class="h6 fw-bold mb-0">Form Inspeksi QC</h2></div>
+        <p class="small text-muted mb-0">Isi pemeriksaan kualitas pekerjaan langsung di lapangan beserta foto.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('qc.qc_history') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('doc', 20) }}<h2 class="h6 fw-bold mb-0">Riwayat Inspeksi</h2></div>
+        <p class="small text-muted mb-0">Lihat hasil pemeriksaan (PASS/FAIL) dan ekspor berita acara PDF.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('qc.qc_ncr_list') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('alert', 20) }}<h2 class="h6 fw-bold mb-0">Catatan Temuan (NCR)</h2></div>
+        <p class="small text-muted mb-0">Catat penyimpangan, tentukan PIC, dan pantau bukti perbaikan.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6 col-lg-3">
+    <a href="{{ url_for('qc.qc_template_manage') }}" class="text-decoration-none text-dark d-block h-100">
+      <div class="surface-box h-100 mb-0">
+        <div class="d-flex align-items-center gap-2 mb-2 text-primary">{{ icon('download', 20) }}<h2 class="h6 fw-bold mb-0">Template &amp; Cetak</h2></div>
+        <p class="small text-muted mb-0">Unduh atau cetak formulir checklist QC kosong untuk dibawa ke site.</p>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}

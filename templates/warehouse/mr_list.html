@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <a href="{{ url_for('warehouse.wh_hub') }}" class="btn-sitex-secondary btn-sm-touch mb-2">&larr; Gudang</a>
+    <h1>Material Request (MR)</h1>
+    <p class="page-subtitle">Permintaan pengeluaran material dari tim proyek.</p>
+  </div>
+  <a href="{{ url_for('warehouse.wh_mr_new') }}" class="btn-sitex">{{ icon('plus') }} <span>Ajukan MR</span></a>
+</div>
+<div class="surface-box">
+  {% if mrs %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead><tr><th>Tanggal</th><th>Proyek</th><th>Pemohon</th><th>Material</th><th class="text-end">Qty</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+      <tbody>
+        {% for m in mrs %}
+        <tr>
+          <td class="tabular-nums">{{ m.created_at[:10] }}</td>
+          <td>{{ m._project_nama or 'Umum' }}</td>
+          <td>{{ m.pemohon }}</td>
+          <td>{{ m._material_nama or '-' }}</td>
+          <td class="text-end tabular-nums">{{ "%.2f"|format(m.qty) }} {{ m.satuan or '' }}</td>
+          <td><span class="badge-status {{ 'badge-ok' if m.status=='DIKELUARKAN' else ('badge-warn' if m.status=='DISETUJUI' else ('badge-bad' if m.status=='DITOLAK' else 'badge-neutral')) }}">{{ m.status }}</span></td>
+          <td class="text-end text-nowrap">
+            {% if m.status == 'DIAJUKAN' %}
+              <form method="POST" action="{{ url_for('warehouse.wh_mr_action', mrid=m.id, action='setujui') }}" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-sitex btn-sm-touch">Setujui</button></form>
+              <form method="POST" action="{{ url_for('warehouse.wh_mr_action', mrid=m.id, action='tolak') }}" class="d-inline" onsubmit="return confirm('Tolak MR ini?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-sitex-danger btn-sm-touch">Tolak</button></form>
+            {% elif m.status == 'DISETUJUI' %}
+              <form method="POST" action="{{ url_for('warehouse.wh_mr_action', mrid=m.id, action='keluarkan') }}" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-sitex btn-sm-touch">Keluarkan Stok</button></form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada pengajuan permintaan material.', 'Buat Material Request', url_for('warehouse.wh_mr_new')) }}
+  {% endif %}
+</div>
+{% endblock %}

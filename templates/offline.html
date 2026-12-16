@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="retro-window mx-auto my-4" style="max-width:520px;">
+  <div class="retro-titlebar">
+    <span><i class="bi bi-wifi-off"></i> OFFLINE_MODE.EXE</span>
+    <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+  </div>
+  <div style="padding:26px;" class="text-center">
+    <i class="bi bi-cloud-slash" style="font-size:3rem;color:var(--retro-orange-ink);"></i>
+    <h1 class="h4 mt-2 mb-2">Koneksi Internet Terputus</h1>
+    <p class="small text-muted mb-3">
+      Perangkat Anda sedang tidak terhubung ke jaringan. Data proyek Anda tetap tersimpan aman di server.
+      Aktifkan kembali koneksi internet lalu muat ulang halaman.
+    </p>
+    <button type="button" class="btn-sitex" onclick="window.location.reload()"><i class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
+  </div>
+</div>
+{% endblock %}

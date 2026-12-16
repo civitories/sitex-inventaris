@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — {{ title }}{% endblock %}
+{% block content %}
+<div class="surface-box text-center" style="max-width:560px;margin:2rem auto;padding:2.5rem 1.5rem;">
+  <div class="badge-status badge-neutral mb-3 tabular-nums">Kode {{ code }}</div>
+  <h1 class="h4 fw-bold mb-2">{{ title }}</h1>
+  <p class="text-muted mb-4">{{ message }}</p>
+  <a href="{{ url_for('dashboard.index') }}" class="btn-sitex">Kembali ke Dashboard</a>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Daftar Proyek</h1>
+    <p class="page-subtitle">Semua proyek konstruksi beserta progres fisik dan status jadwal.</p>
+  </div>
+  <a href="{{ url_for('projects.project_new') }}" class="btn-sitex">{{ icon('plus') }} <span>Proyek Baru</span></a>
+</div>
+
+<div class="surface-box">
+  <form method="GET" class="row g-2 mb-3">
+    <div class="col-md-10"><input type="text" name="q" class="form-control" placeholder="Cari nama proyek, kode, lokasi, atau klien..." value="{{ q }}"></div>
+    <div class="col-md-2"><button class="btn-sitex w-100">Cari</button></div>
+  </form>
+  {% if projects %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Kode</th><th>Nama Proyek</th><th>Lokasi</th><th>Klien</th><th>Status</th><th class="text-end">Progres</th><th class="text-end">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in projects %}
+        <tr>
+          <td><code>{{ p.kode or '-' }}</code></td>
+          <td><a href="{{ url_for('projects.project_detail', pid=p.id) }}" class="fw-semibold text-decoration-none text-dark">{{ p.nama }}</a></td>
+          <td>{{ p.lokasi or '-' }}</td>
+          <td>{{ p.klien or '-' }}</td>
+          <td><span class="badge-status {{ 'badge-ok' if p.status=='Berjalan' else ('badge-warn' if p.status=='Perencanaan' else 'badge-neutral') }}">{{ p.status }}</span></td>
+          <td class="text-end tabular-nums fw-semibold">{{ "%.1f"|format(p._progress) }}%</td>
+          <td class="text-end"><a href="{{ url_for('projects.project_detail', pid=p.id) }}" class="btn-sitex-secondary btn-sm-touch">Buka</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada proyek. Tambah proyek pertama untuk mulai mencatat RAB, jadwal, dan laporan harian.', 'Tambah Proyek Pertama', url_for('projects.project_new')) }}
+  {% endif %}
+</div>
+{% endblock %}

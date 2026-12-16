@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Audit Log Keamanan — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Audit Log Keamanan &amp; Aktivitas</h1>
+    <p class="page-subtitle">Catatan login, pergantian perangkat, pembayaran, dan perubahan data penting.</p>
+  </div>
+</div>
+
+<div class="surface-box">
+  <form method="GET" class="row g-2 mb-3">
+    <div class="col-md-10">
+      <input type="text" name="q" class="form-control" placeholder="Cari username, aksi, entitas, atau alamat IP..." value="{{ q }}">
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn-sitex w-100">Cari</button>
+    </div>
+  </form>
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>User</th>
+          <th>Aksi</th>
+          <th>Entitas</th>
+          <th class="num">ID</th>
+          <th>IP Address</th>
+          <th>Device</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in logs %}
+        <tr>
+          <td class="small tabular-nums">{{ a.waktu }}</td>
+          <td>{{ a.user or '-' }}</td>
+          <td><span class="badge-status badge-neutral">{{ a.aksi }}</span></td>
+          <td>{{ a.entitas }}</td>
+          <td class="num tabular-nums">{{ a.entitas_id or '-' }}</td>
+          <td class="small tabular-nums">{{ a.ip_address or '-' }}</td>
+          <td class="small"><code>{{ a.device_prefix or '-' }}</code></td>
+          <td class="small text-muted">{{ (a.detail or '')[:100] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Belum ada catatan log.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

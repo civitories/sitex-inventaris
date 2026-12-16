@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state, term_tip %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>RAB &amp; Biaya Proyek {{ term_tip('Rencana Anggaran Biaya berisi uraian pekerjaan, volume, harga satuan, dan bobot biaya.') }}</h1>
+    <p class="page-subtitle">Tabel anggaran bergaya spreadsheet dengan total otomatis dan ekspor Excel/PDF.</p>
+  </div>
+  {% if project %}
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('rab.rab_export', pid=project.id) }}" class="btn-sitex-secondary">{{ icon('download') }} <span>Ekspor Excel</span></a>
+    <a href="{{ url_for('rab.rab_export_pdf', pid=project.id) }}" class="btn-sitex">{{ icon('doc') }} <span>Ekspor PDF</span></a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="surface-box">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-10">
+      <label class="form-label small fw-semibold">Pilih Proyek</label>
+      <select name="project_id" class="form-select" onchange="this.form.submit()">
+        <option value="">-- Pilih Proyek --</option>
+        {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if project and p.id==project.id }}>{{ p.nama }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2"><a href="{{ url_for('rab.rab_index') }}" class="btn-sitex-secondary w-100">Reset</a></div>
+  </form>
+</div>
+
+{% if project %}
+<div class="metric-grid">
+  <div class="metric-item"><div class="metric-label">Total Anggaran RAB</div><div class="metric-value fs-5">{{ total_anggaran|rupiah }}</div></div>
+  <div class="metric-item"><div class="metric-label">Total Realisasi</div><div class="metric-value fs-5">{{ total_realisasi|rupiah }}</div></div>
+  <div class="metric-item"><div class="metric-label">Sisa / Selisih</div><div class="metric-value fs-5 {{ 'text-danger' if total_realisasi > total_anggaran else 'text-success' }}">{{ (total_anggaran - total_realisasi)|rupiah }}</div></div>
+  <div class="metric-item"><div class="metric-label">Serapan Anggaran</div><div class="metric-value">{{ "%.1f"|format(pct_terpakai) }}%</div></div>
+</div>
+
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">Tambah Baris Item RAB (AHSP {{ term_tip('Analisa Harga Satuan Pekerjaan: daftar harga acuan standar pekerjaan konstruksi.') }})</h2>
+    <a href="{{ url_for('rab.rab_item_form', pid=project.id) }}" class="small fw-semibold">Buka Form Lengkap</a>
+  </div>
+
+  <form method="POST" action="{{ url_for('rab.rab_item_form', pid=project.id) }}" class="row g-2 align-items-end mb-3 pb-3 border-bottom" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Kode / AHSP</label>
+      <input type="text" name="kode" id="rabKode" class="form-control form-control-sm" placeholder="A.1" list="ahspListMain" onchange="pickAhspMain(this.value)">
+      <datalist id="ahspListMain">
+        {% for a in ahsp_list %}<option value="{{ a.kode }}">{{ a.uraian }} ({{ a.harga_satuan|rupiah }})</option>{% endfor %}
+      </datalist>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Uraian Pekerjaan *</label>
+      <input type="text" name="uraian" id="rabUraian" class="form-control form-control-sm" required placeholder="Contoh: Beton K-225">
+      <div class="field-error">Uraian wajib diisi.</div>
+    </div>
+    <div class="col-4 col-md-1">
+      <label class="form-label small fw-semibold">Vol * {{ term_tip('Kuantitas pekerjaan yang akan dikerjakan.') }}</label>
+      <input type="number" step="any" min="0" name="volume" id="rabVol" class="form-control form-control-sm text-end" value="1" required oninput="calcMainRab()">
+    </div>
+    <div class="col-4 col-md-1">
+      <label class="form-label small fw-semibold">Sat * {{ term_tip('Satuan ukur: m³, m², m, kg, bh, ls.') }}</label>
+      <input type="text" name="satuan" id="rabSat" class="form-control form-control-sm" value="m³" required>
+    </div>
+    <div class="col-4 col-md-2">
+      <label class="form-label small fw-semibold">Harga Satuan *</label>
+      <input type="number" step="any" min="0" name="harga_satuan" id="rabHarga" class="form-control form-control-sm text-end" value="0" required oninput="calcMainRab()">
+    </div>
+    <div class="col-md-2">
+      <div class="small text-muted text-end mb-1 tabular-nums">Total: <strong id="rabPreview">Rp 0</strong></div>
+      <button type="submit" class="btn-sitex w-100 btn-sm-touch">+ Tambah</button>
+    </div>
+  </form>
+
+  {% if items %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Kode</th><th>Uraian Pekerjaan</th><th class="text-end">Volume</th><th>Satuan</th>
+          <th class="text-end">Harga Satuan</th><th class="text-end">Total</th><th class="text-end">Bobot {{ term_tip('Porsi biaya item ini terhadap total RAB.') }}</th><th class="text-end">Realisasi</th><th class="text-end">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in items %}
+        <tr>
+          <td><code>{{ it.kode or '-' }}</code></td>
+          <td>{{ it.uraian }}</td>
+          <td class="text-end tabular-nums">{{ "%.2f"|format(it.volume) }}</td>
+          <td>{{ it.satuan }}</td>
+          <td class="text-end tabular-nums">{{ it.harga_satuan|rupiah }}</td>
+          <td class="text-end tabular-nums fw-semibold">{{ (it.volume * it.harga_satuan)|rupiah }}</td>
+          <td class="text-end tabular-nums">{{ "%.2f"|format(it.bobot_otomatis or 0) }}%</td>
+          <td class="text-end tabular-nums">{{ (it.realisasi or 0)|rupiah }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('rab.rab_item_form', pid=project.id, iid=it.id) }}" class="btn-sitex-secondary btn-sm-touch">Edit</a>
+            <form action="{{ url_for('rab.rab_item_delete', iid=it.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus item RAB ini?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn-sitex-danger btn-sm-touch">Hapus</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="5" class="text-end">TOTAL</td>
+          <td class="text-end tabular-nums">{{ total_anggaran|rupiah }}</td>
+          <td class="text-end tabular-nums">100.00%</td>
+          <td class="text-end tabular-nums">{{ total_realisasi|rupiah }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada item RAB pada proyek ini. Gunakan baris tambah di atas untuk mengisi RAB pertama.', None, None) }}
+  {% endif %}
+</div>
+{% elif not projects %}
+  <div class="surface-box">{{ empty_state('Belum ada proyek. Buat proyek pertama terlebih dahulu sebelum mengisi RAB.', 'Tambah Proyek Pertama', url_for('projects.project_new')) }}</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const AHSP_MAIN = {
+  {% for a in ahsp_list %}
+  "{{ a.kode }}": {uraian: {{ a.uraian|tojson }}, satuan: {{ a.satuan|tojson }}, harga: {{ a.harga_satuan }}},
+  {% endfor %}
+};
+function pickAhspMain(kode){
+  const item = AHSP_MAIN[kode];
+  if(!item) return;
+  document.getElementById('rabUraian').value = item.uraian;
+  document.getElementById('rabSat').value = item.satuan;
+  document.getElementById('rabHarga').value = item.harga;
+  calcMainRab();
+}
+function calcMainRab(){
+  const v = parseFloat(document.getElementById('rabVol')?.value || 0) || 0;
+  const h = parseFloat(document.getElementById('rabHarga')?.value || 0) || 0;
+  const out = document.getElementById('rabPreview');
+  if(out) out.textContent = 'Rp ' + Math.round(v * h).toLocaleString('id-ID');
+}
+calcMainRab();
+</script>
+{% endblock %}

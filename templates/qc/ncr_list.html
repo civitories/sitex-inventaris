@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state, term_tip %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Catatan Temuan &amp; NCR {{ term_tip('NCR (Non-Conformance Report): catatan masalah, cacat mutu, atau temuan K3 di lapangan yang perlu diperbaiki.') }}</h1>
+    <p class="page-subtitle">Pantau masalah lapangan, penanggung jawab, tenggat, dan bukti perbaikan.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('qc.qc_ncr_new') }}" class="btn-sitex">{{ icon('plus') }} <span>Catat Temuan Baru</span></a>
+    <a href="{{ url_for('qc.qc_ncr_export_pdf', project_id=project_id) }}" class="btn-sitex-secondary">{{ icon('doc') }} <span>Ekspor PDF</span></a>
+  </div>
+</div>
+
+<div class="metric-grid">
+  <div class="metric-item"><div class="metric-label">Total Temuan</div><div class="metric-value">{{ stats.total }}</div></div>
+  <div class="metric-item"><div class="metric-label">Open (Belum Ditangani)</div><div class="metric-value text-danger">{{ stats.open }}</div></div>
+  <div class="metric-item"><div class="metric-label">Dalam Proses</div><div class="metric-value" style="color: var(--status-warn);">{{ stats.proses }}</div></div>
+  <div class="metric-item"><div class="metric-label">Selesai</div><div class="metric-value text-success">{{ stats.selesai }}</div></div>
+</div>
+
+<div class="surface-box">
+  <form method="GET" class="row g-2 mb-3">
+    <div class="col-md-4"><input type="text" name="q" class="form-control" placeholder="Cari temuan atau PIC..." value="{{ q }}"></div>
+    <div class="col-md-3"><select name="project_id" class="form-select"><option value="">-- Semua Proyek --</option>{% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if project_id==p.id }}>{{ p.nama }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><select name="status" class="form-select"><option value="">-- Semua Status --</option>{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if status_filter==s }}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button class="btn-sitex w-100">Filter</button></div>
+  </form>
+  {% if ncrs %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead><tr><th>Tanggal</th><th>Proyek</th><th>Temuan</th><th>Prioritas</th><th>PIC</th><th>Tenggat</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+      <tbody>
+        {% for n in ncrs %}
+        <tr>
+          <td class="tabular-nums">{{ n.created_at[:10] }}</td>
+          <td>{{ n._project_nama or 'Umum' }}</td>
+          <td><strong>{{ n.judul or n.deskripsi[:60] }}</strong></td>
+          <td>{{ n.prioritas or 'Sedang' }}</td>
+          <td>{{ n.pic or '-' }}</td>
+          <td class="tabular-nums">{{ n.tenggat|nice_date if n.tenggat else '-' }}</td>
+          <td><span class="badge-status {{ 'badge-ok' if n.status=='SELESAI' else ('badge-warn' if n.status=='PROSES' else 'badge-bad') }}">{{ n.status }}</span></td>
+          <td class="text-end"><a href="{{ url_for('qc.qc_ncr_detail', nid=n.id) }}" class="btn-sitex-secondary btn-sm-touch">Detail</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada catatan temuan lapangan.', 'Catat Temuan Pertama', url_for('qc.qc_ncr_new')) }}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <a href="{{ url_for('warehouse.wh_hub') }}" class="btn-sitex-secondary btn-sm-touch mb-2">&larr; Gudang</a>
+    <h1>Database Material</h1>
+    <p class="page-subtitle">Pantau jumlah stok saat ini, batas minimum, dan nilai material gudang.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('warehouse.wh_scan') }}" class="btn-sitex-secondary"><i class="bi bi-qr-code-scan"></i> <span>Scan QR</span></a>
+    <a href="{{ url_for('warehouse.wh_material_add') }}" class="btn-sitex">{{ icon('plus') }} <span>Tambah Material</span></a>
+    <a href="{{ url_for('warehouse.wh_materials_export') }}" class="btn-sitex-secondary">{{ icon('download') }} <span>Ekspor Excel</span></a>
+  </div>
+</div>
+
+<div class="surface-box">
+  <form method="GET" class="row g-2 mb-3">
+    <div class="col-md-10"><input type="text" name="q" class="form-control" placeholder="Cari nama, kode, kategori, lokasi..." value="{{ q }}"></div>
+    <div class="col-md-2"><button class="btn-sitex w-100">Cari</button></div>
+  </form>
+  {% if materials %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead><tr><th>Kode</th><th>Nama Material</th><th>Kategori</th><th>Satuan</th><th class="text-end">Stok</th><th class="text-end">Min</th><th class="text-end">Harga Satuan</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+      <tbody>
+        {% for m in materials %}
+        <tr>
+          <td><code>{{ m.code or '-' }}</code></td>
+          <td><strong>{{ m.name }}</strong></td>
+          <td>{{ m.category }}</td>
+          <td>{{ m.unit }}</td>
+          <td class="text-end tabular-nums fw-bold">{{ "%.2f"|format(m.stock) }}</td>
+          <td class="text-end tabular-nums">{{ "%.2f"|format(m.min_stock) }}</td>
+          <td class="text-end tabular-nums">{{ (m.harga_satuan or 0)|rupiah }}</td>
+          <td>{% if m.stock <= m.min_stock %}<span class="badge-status badge-bad">Menipis</span>{% else %}<span class="badge-status badge-ok">Aman</span>{% endif %}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('warehouse.wh_material_detail', mid=m.id) }}" class="btn-sitex-secondary btn-sm-touch">Stok / Detail</a>
+            <a href="{{ url_for('warehouse.wh_material_edit', mid=m.id) }}" class="btn-sitex-secondary btn-sm-touch">Edit</a>
+            <a href="{{ url_for('warehouse.wh_material_qr', mid=m.id) }}" class="btn-sitex-secondary btn-sm-touch">QR</a>
+            <form action="{{ url_for('warehouse.wh_material_delete', mid=m.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus material ini?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn-sitex-danger btn-sm-touch">Hapus</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada data material di gudang.', 'Tambah Material Pertama', url_for('warehouse.wh_material_add')) }}
+  {% endif %}
+</div>
+{% endblock %}

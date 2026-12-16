@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#12122E">
+  {% if google_site_verification %}
+  <meta name="google-site-verification" content="{{ google_site_verification }}">
+  {% endif %}
+  <title>{{ app_name }} — Retro Web Manajemen Proyek Konstruksi &amp; Gudang</title>
+  <meta name="description" content="{{ app_name }} adalah aplikasi web manajemen proyek konstruksi sipil &amp; gudang material (RAB, Kurva-S, Jadwal Gantt, Laporan Harian + Foto, Quality Control, NCR, dan Inventaris Material). Mulai Rp 9.900/bulan.">
+  <meta name="keywords" content="SiteX Inventaris, website manajemen konstruksi, aplikasi kontraktor, RAB bangunan, Kurva S online, manajemen gudang material proyek, laporan harian konstruksi, teknik sipil">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="{{ site_url ~ '/' if site_url else request.url_root }}">
+  <meta property="og:title" content="{{ app_name }} — Smart Construction &amp; Warehouse Management">
+  <meta property="og:description" content="Kelola proyek konstruksi sipil, RAB, Kurva-S, laporan harian lapangan dengan foto kamera, serta inventaris material gudang dalam satu website.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ app_name }}">
+  <meta property="og:url" content="{{ site_url ~ '/' if site_url else request.url_root }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+  <link rel="manifest" href="{{ url_for('dashboard.web_manifest') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}?v=retro3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SiteX Inventaris",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web Browser",
+    "description": "Manajemen Gudang, Material, RAB, Kurva-S, Laporan Harian & Rekayasa Konstruksi Sipil.",
+    "offers": {
+      "@type": "Offer",
+      "price": "{{ subscription_price_idr }}",
+      "priceCurrency": "IDR"
+    }
+  }
+  </script>
+  <style>
+    * { font-family: 'VT323', 'Pixelify Sans', monospace; box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #12122E;
+      color: #F4EAD2;
+      overflow-x: hidden;
+      font-size: 20px;
+      line-height: 1.28;
+    }
+    .small { font-size: 1.12rem !important; line-height: 1.25; }
+
+    /* BAND 1: DEEP SPACE INDIGO GRID HERO */
+    .band-hero {
+      background-color: #12122E;
+      background-image:
+        linear-gradient(to right, rgba(104, 90, 175, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(104, 90, 175, 0.22) 1px, transparent 1px),
+        radial-gradient(circle at 78% 48%, rgba(82, 59, 146, 0.52) 0%, rgba(18, 18, 46, 0.92) 55%, #0B0A1F 100%);
+      background-size: 26px 26px, 26px 26px, 100% 100%;
+      border-bottom: 3px solid #12122E;
+    }
+    .retro-nav {
+      background: rgba(11, 10, 31, 0.92);
+      border-bottom: 2px solid #523B92;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .retro-nav-brand {
+      font-family: 'Silkscreen', monospace;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #F4EAD2;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .retro-nav-links {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .retro-nav-links a {
+      font-family: 'Silkscreen', monospace;
+      color: #C2BCE0;
+      text-decoration: none;
+      font-size: 0.8rem;
+      padding: 5px 6px;
+      border-bottom: 2px solid transparent;
+    }
+    .retro-nav-links a.nav-active,
+    .retro-nav-links a:hover {
+      color: #F27824;
+      border-bottom-color: #F27824;
+    }
+    .btn-enter {
+      background: #171636 !important;
+      color: #36BDB0 !important;
+      border: 2px solid #36BDB0 !important;
+      border-radius: 3px;
+      font-weight: 700;
+      padding: 6px 14px !important;
+      box-shadow: 2px 2px 0 #0B0A1F;
+    }
+    .btn-enter:hover {
+      background: #36BDB0 !important;
+      color: #12122E !important;
+    }
+
+    .hero-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 36px 18px 42px;
+    }
+    .pixel-title-orange {
+      font-family: 'Pixelify Sans', monospace;
+      font-size: 4.1rem;
+      font-weight: 700;
+      color: #F27824;
+      text-shadow: 5px 5px 0 #0B0A1F;
+      line-height: 0.96;
+      margin: 0;
+      letter-spacing: 0.03em;
+    }
+    .pixel-title-teal {
+      font-family: 'Pixelify Sans', monospace;
+      font-size: 3.35rem;
+      font-weight: 700;
+      color: #36BDB0;
+      text-shadow: 5px 5px 0 #0B0A1F;
+      line-height: 1.02;
+      margin: 2px 0 16px;
+      letter-spacing: 0.03em;
+    }
+    .motto {
+      font-family: 'VT323', 'Pixelify Sans', monospace;
+      font-size: 1.7rem;
+      color: #F4EAD2;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+      line-height: 1.18;
+    }
+    .lead-copy {
+      color: #C2BCE0;
+      font-size: 1.28rem;
+      line-height: 1.28;
+      margin-bottom: 20px;
+    }
+    .btn-retro-teal {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #12122E;
+      background: #36BDB0;
+      border: 2px solid #0B0A1F;
+      border-radius: 3px;
+      text-decoration: none;
+      box-shadow: 4px 4px 0 #0B0A1F;
+      transition: all 0.14s;
+    }
+    .btn-retro-teal:hover {
+      background: #F2B63D;
+      color: #12122E;
+      transform: translate(-2px, -2px);
+    }
+    .btn-retro-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #F27824;
+      background: #171636;
+      border: 2px solid #F27824;
+      border-radius: 3px;
+      text-decoration: none;
+      box-shadow: 4px 4px 0 #0B0A1F;
+      transition: all 0.14s;
+    }
+    .btn-retro-outline:hover {
+      background: #F27824;
+      color: #12122E;
+      transform: translate(-2px, -2px);
+    }
+
+    /* Retro CRT Desktop Bezel Mockup */
+    .crt-monitor {
+      background: #DFD5BC;
+      border: 3px solid #12122E;
+      border-radius: 6px;
+      padding: 14px 14px 12px;
+      box-shadow: 7px 7px 0 #0B0A1F;
+    }
+    .crt-screen {
+      background: #14494E;
+      background-image: radial-gradient(circle at 35% 30%, #237A80 0%, #10373A 82%);
+      border: 3px solid #12122E;
+      padding: 20px 16px;
+      color: #F4EAD2;
+      text-align: center;
+      border-radius: 3px;
+    }
+    .crt-base {
+      background: #C8BDA2;
+      border: 3px solid #12122E;
+      border-top: none;
+      width: 78%;
+      margin: 0 auto;
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      color: #12122E;
+      font-weight: 700;
+      box-shadow: 6px 6px 0 #0B0A1F;
+    }
+    .res-badge {
+      display: inline-block;
+      margin-top: 12px;
+      background: #241D4F;
+      border: 2px solid #523B92;
+      color: #F4EAD2;
+      padding: 6px 12px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.72rem;
+      box-shadow: 3px 3px 0 #0B0A1F;
+    }
+    .desktop-shortcuts {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .desktop-shortcut {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: #F4EAD2;
+      text-decoration: none;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.66rem;
+    }
+    .desktop-shortcut-ico {
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #241D4F;
+      border: 2px solid #523B92;
+      color: #F2B63D;
+      font-size: 1.05rem;
+      box-shadow: 3px 3px 0 #0B0A1F;
+    }
+    .desktop-shortcut:hover { color: #36BDB0; }
+
+    /* BAND 2: TANGERINE ORANGE RIBBON (#EB7B2D) */
+    .band-orange {
+      background: #EB7B2D;
+      color: #12122E;
+      border-top: 3px solid #12122E;
+      border-bottom: 3px solid #12122E;
+      padding: 20px 18px;
+    }
+    .hello-heading {
+      font-family: 'Pixelify Sans', monospace;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #12122E;
+      margin: 0;
+      line-height: 1;
+    }
+    .orange-pill-card {
+      background: #F4EAD2;
+      color: #12122E;
+      border: 2px solid #12122E;
+      padding: 8px 10px;
+      text-align: center;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      box-shadow: 3px 3px 0 #12122E;
+      min-width: 112px;
+    }
+    .orange-pill-card i {
+      display: block;
+      font-size: 1.25rem;
+      color: #523B92;
+      margin-bottom: 3px;
+    }
+
+    /* BAND 3: VINTAGE CREAM CANVAS (#EFE5CE) */
+    .band-cream {
+      background: #EFE5CE;
+      color: #12122E;
+      border-bottom: 3px solid #12122E;
+      padding: 32px 18px;
+    }
+    .retro-window-cream {
+      background: #F8F1DE;
+      color: #12122E;
+      border: 2px solid #12122E;
+      border-radius: 3px;
+      box-shadow: 5px 5px 0 #12122E;
+      overflow: hidden;
+      height: 100%;
+    }
+    .retro-browser-bar {
+      background: #523B92;
+      color: #F4EAD2;
+      padding: 7px 12px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #12122E;
+      letter-spacing: 0.04em;
+    }
+    .retro-dots { display: inline-flex; gap: 4px; }
+    .retro-dots span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      background: #F4EAD2;
+      color: #12122E;
+      font-size: 10px;
+      border: 1px solid #12122E;
+      font-weight: 700;
+    }
+
+    /* BAND 4: DUSTY TEAL-SLATE SECTION (#5B9193) */
+    .band-teal {
+      background: #5B9193;
+      color: #12122E;
+      border-bottom: 3px solid #12122E;
+      padding: 30px 18px;
+    }
+    .mini-crt-box {
+      background: #12122E;
+      color: #F4EAD2;
+      border: 2px solid #12122E;
+      padding: 14px;
+      margin-bottom: 8px;
+      min-height: 92px;
+    }
+    .cool-links-crt {
+      background: #10373A;
+      color: #F4EAD2;
+      border: 2px solid #12122E;
+      box-shadow: 5px 5px 0 #12122E;
+      padding: 18px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .cool-links-crt a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #7DE2D8;
+      text-decoration: none;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.78rem;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(125, 226, 216, 0.25);
+    }
+    .cool-links-crt a:hover { color: #F2B63D; }
+    .btn-webring {
+      display: block;
+      text-align: center;
+      margin-top: 14px;
+      background: #5C4E22;
+      color: #F2B63D;
+      border: 2px solid #12122E;
+      padding: 10px 12px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 3px 3px 0 #12122E;
+    }
+    .btn-webring:hover { background: #F27824; color: #12122E; }
+
+    /* BAND 5: VINTAGE PURPLE FOOTER (#523B92) + BOTTOM BAR (#241D4F) */
+    .band-footer {
+      background: #523B92;
+      color: #F4EAD2;
+      padding: 26px 18px;
+      border-bottom: 2px solid #12122E;
+    }
+    .band-copyright {
+      background: #241D4F;
+      color: #C2BCE0;
+      text-align: center;
+      padding: 14px 18px;
+      font-size: 1.12rem;
+    }
+
+    @media (max-width: 768px) {
+      .pixel-title-orange { font-size: 2.8rem; }
+      .pixel-title-teal { font-size: 2.25rem; }
+      .desktop-shortcuts { flex-direction: row; justify-content: center; margin-top: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<section class="band-hero">
+  <nav class="retro-nav">
+    <a href="{{ url_for('auth.splash') }}" class="retro-nav-brand">
+      <i class="bi bi-buildings" style="color:#36BDB0;"></i>
+      <span>SITEX INVENTARIS</span>
+    </a>
+    <div class="retro-nav-links">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('dashboard.dashboard_home') }}" class="nav-active">DASHBOARD</a>
+      {% else %}
+        <a href="{{ url_for('auth.splash') }}" class="nav-active">HOME</a>
+      {% endif %}
+      <a href="{{ url_for('dashboard.about_us') }}">ABOUT</a>
+      <a href="{{ url_for('billing.pricing') }}">PAKET</a>
+      <a href="{{ url_for('dashboard.download_app_page') }}">DOWNLOAD APP</a>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('dashboard.dashboard_home') }}" class="btn-enter">WORKSPACE</a>
+      {% else %}
+        <a href="{{ url_for('auth.register') }}">DAFTAR</a>
+        <a href="{{ url_for('auth.login') }}" class="btn-enter">ENTER</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <div class="hero-inner">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-6">
+        <h1 class="pixel-title-orange">SITEX</h1>
+        <div class="pixel-title-teal">INVENTARIS</div>
+        <p class="motto">OLD SCHOOL RETRO VIBES.<br>SMART CONSTRUCTION &amp; WAREHOUSE.</p>
+        <p class="lead-copy">
+          Website manajemen proyek konstruksi sipil &amp; gudang material: RAB + Excel/PDF, Kurva-S,
+          Jadwal Gantt, Laporan Harian kamera HP, QC/NCR, serta inventaris stok dalam satu browser.
+        </p>
+        <div class="d-flex flex-wrap gap-3 mb-3">
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('dashboard.dashboard_home') }}" class="btn-retro-teal"><i class="bi bi-speedometer2"></i> BUKA DASHBOARD</a>
+            <a href="{{ url_for('reports.laporan_form') }}" class="btn-retro-outline"><i class="bi bi-camera-fill"></i> BUAT LAPORAN</a>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn-retro-teal"><i class="bi bi-box-arrow-in-right"></i> + LOGIN SISTEM</a>
+            <a href="{{ url_for('dashboard.download_app_page') }}" class="btn-retro-outline"><i class="bi bi-cloud-arrow-down-fill"></i> DOWNLOAD APP</a>
+          {% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-2 small" style="color:#C2BCE0;">
+          <i class="bi bi-globe2" style="color:#36BDB0;font-size:1.2rem;"></i>
+          <span>DIBANGUN UNTUK KONTRAKTOR, PENGAWAS &amp; TIM GUDANG</span>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="crt-monitor">
+          <div class="crt-screen">
+            <i class="bi bi-folder-fill" style="font-size:2.4rem;color:#F2B63D;"></i>
+            <div style="font-family:'Silkscreen',monospace;font-size:0.86rem;margin-top:8px;color:#F4EAD2;">sitex_welcome.html</div>
+            <div style="font-size:1.18rem;color:#7DE2D8;margin-top:6px;line-height:1.25;">
+              RAB &bull; KURVA-S &bull; QC &bull; WAREHOUSE<br>
+              Langganan Penuh {{ subscription_price_idr|rupiah }}/bulan
+            </div>
+          </div>
+        </div>
+        <div class="crt-base">
+          <span>[3.5&quot; PROYEK DISK]</span>
+          <span>ONLINE READY</span>
+        </div>
+        <div class="text-end">
+          <span class="res-badge">BEST VIEWED IN WEB BROWSER</span>
+        </div>
+      </div>
+
+      <div class="col-lg-1">
+        <div class="desktop-shortcuts">
+          <a href="{{ url_for('auth.splash') }}" class="desktop-shortcut">
+            <span class="desktop-shortcut-ico"><i class="bi bi-house-door-fill"></i></span>
+            <span>HOME</span>
+          </a>
+          <a href="{{ url_for('dashboard.about_us') }}" class="desktop-shortcut">
+            <span class="desktop-shortcut-ico"><i class="bi bi-file-person-fill"></i></span>
+            <span>ABOUT</span>
+          </a>
+          <a href="{{ url_for('billing.pricing') }}" class="desktop-shortcut">
+            <span class="desktop-shortcut-ico"><i class="bi bi-star-fill"></i></span>
+            <span>PAKET</span>
+          </a>
+          <a href="{{ url_for('auth.login') }}" class="desktop-shortcut">
+            <span class="desktop-shortcut-ico"><i class="bi bi-envelope-fill"></i></span>
+            <span>LOGIN</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band-orange">
+  <div class="container" style="max-width:1040px;">
+    <div class="row align-items-center g-3">
+      <div class="col-lg-5 d-flex align-items-center gap-3">
+        <div style="width:48px;height:48px;background:#F2B63D;border:2px solid #12122E;display:flex;align-items:center;justify-content:center;font-size:1.5rem;box-shadow:3px 3px 0 #12122E;flex-shrink:0;">
+          <i class="bi bi-emoji-smile-fill" style="color:#12122E;"></i>
+        </div>
+        <div>
+          <h2 class="hello-heading">HELLO!</h2>
+          <div style="font-size:1.24rem;font-weight:400;line-height:1.2;margin-top:4px;">
+            Alat kerja proyek konstruksi &amp; gudang material dengan nuansa retro web cepat.
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+          <div class="orange-pill-card"><i class="bi bi-building-fill-gear"></i>ENGINEERING READY</div>
+          <div class="orange-pill-card"><i class="bi bi-clipboard-check-fill"></i>QC &amp; NCR</div>
+          <div class="orange-pill-card"><i class="bi bi-box-seam-fill"></i>WAREHOUSE QR</div>
+          <div class="orange-pill-card"><i class="bi bi-speedometer2"></i>FAST MOBILE</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band-cream">
+  <div class="container" style="max-width:1040px;">
+    <div class="row g-3">
+      <div class="col-sm-6 col-lg-3">
+        <div class="retro-window-cream">
+          <div class="retro-browser-bar"><span>RAB &amp; BIAYA</span><div class="retro-dots"><span>_</span><span>□</span><span>×</span></div></div>
+          <div class="p-3 text-center">
+            <i class="bi bi-cash-stack" style="font-size:2.4rem;color:#523B92;"></i>
+            <p class="small fw-bold mt-2 mb-0" style="color:#12122E;">Tabel ala spreadsheet, total otomatis, AHSP, dan ekspor Excel/PDF.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="retro-window-cream">
+          <div class="retro-browser-bar"><span>KURVA-S</span><div class="retro-dots"><span>_</span><span>□</span><span>×</span></div></div>
+          <div class="p-3 text-center">
+            <i class="bi bi-graph-up" style="font-size:2.4rem;color:#106E66;"></i>
+            <p class="small fw-bold mt-2 mb-0" style="color:#12122E;">Grafik rencana vs realisasi, Gantt Chart, dan info deviasi otomatis.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="retro-window-cream">
+          <div class="retro-browser-bar"><span>LAPORAN</span><div class="retro-dots"><span>_</span><span>□</span><span>×</span></div></div>
+          <div class="p-3 text-center">
+            <i class="bi bi-camera-fill" style="font-size:2.4rem;color:#EB7B2D;"></i>
+            <p class="small fw-bold mt-2 mb-0" style="color:#12122E;">Laporan harian &lt;2 menit di HP dengan foto kamera &amp; simpan draft.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="retro-window-cream">
+          <div class="retro-browser-bar"><span>WAREHOUSE</span><div class="retro-dots"><span>_</span><span>□</span><span>×</span></div></div>
+          <div class="p-3 text-center">
+            <i class="bi bi-boxes" style="font-size:2.4rem;color:#B8490E;"></i>
+            <p class="small fw-bold mt-2 mb-0" style="color:#12122E;">Stok material, peringatan stok menipis, QR Code &amp; alat workshop.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band-teal">
+  <div class="container" style="max-width:1040px;">
+    <div class="row g-3">
+      <div class="col-lg-8">
+        <div class="retro-window-cream">
+          <div class="retro-browser-bar"><span>FITUR UNGGULAN</span><div class="retro-dots"><span>_</span><span>□</span><span>×</span></div></div>
+          <div class="p-3">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <div class="mini-crt-box">
+                  <div style="font-family:'Silkscreen',monospace;color:#F27824;font-size:0.8rem;">&gt; KALKULATOR SNI</div>
+                  <div class="small mt-1" style="color:#7DE2D8;">15 kalkulator beton, besi, galian + sketsa SVG.</div>
+                </div>
+                <strong style="font-family:'Silkscreen',monospace;font-size:0.78rem;">ENGINEERING TOOLS</strong>
+              </div>
+              <div class="col-md-4">
+                <div class="mini-crt-box" style="background:#3B2878;">
+                  <div style="font-family:'Silkscreen',monospace;color:#F2B63D;font-size:0.8rem;">&gt; CHECKLIST &amp; NCR</div>
+                  <div class="small mt-1" style="color:#F4EAD2;">Inspeksi QC PDF &amp; pelacakan temuan lapangan.</div>
+                </div>
+                <strong style="font-family:'Silkscreen',monospace;font-size:0.78rem;">QUALITY CONTROL</strong>
+              </div>
+              <div class="col-md-4">
+                <div class="mini-crt-box" style="background:#10373A;">
+                  <div style="font-family:'Silkscreen',monospace;color:#36BDB0;font-size:0.8rem;">&gt; 1-DEVICE LOCK</div>
+                  <div class="small mt-1" style="color:#F4EAD2;">Anti-sharing akun + data aman mode baca saja.</div>
+                </div>
+                <strong style="font-family:'Silkscreen',monospace;font-size:0.78rem;">SAAS {{ subscription_price_idr|rupiah }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="cool-links-crt">
+          <div>
+            <div style="font-family:'Silkscreen',monospace;color:#F2B63D;font-size:0.86rem;margin-bottom:8px;">TAUTAN CEPAT</div>
+            <a href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right"></i> MASUK WORKSPACE</a>
+            <a href="{{ url_for('auth.register') }}"><i class="bi bi-person-plus"></i> DAFTAR AKUN BARU</a>
+            <a href="{{ url_for('billing.pricing') }}"><i class="bi bi-star-fill"></i> PAKET {{ subscription_price_idr|rupiah }}/BLN</a>
+            <a href="{{ url_for('dashboard.download_app_page') }}"><i class="bi bi-cloud-arrow-down-fill"></i> DOWNLOAD APP (HP &amp; PC)</a>
+            <a href="{{ url_for('dashboard.about_us') }}"><i class="bi bi-people-fill"></i> TIM PENGEMBANG</a>
+          </div>
+          <a href="{{ url_for('auth.register') }}" class="btn-webring">MULAI SEKARANG ({{ subscription_price_idr|rupiah }})</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="band-footer">
+  <div class="container" style="max-width:1040px;">
+    <div class="row g-3 align-items-start">
+      <div class="col-md-4">
+        <div style="font-family:'Silkscreen',monospace;font-size:0.85rem;color:#F2B63D;">SITEX INVENTARIS</div>
+        <div class="small mt-1" style="color:#E2DDF7;">Manajemen Proyek Konstruksi Sipil &amp; Gudang Material berbasis browser.</div>
+      </div>
+      <div class="col-md-5 small">
+        <div style="font-family:'Silkscreen',monospace;font-size:0.8rem;color:#36BDB0;margin-bottom:6px;">TIM PENGEMBANG UNMUL (5 ANGGOTA)</div>
+        <div>1. Project Leader: Aldy Feryangsa Aly (NIM. 2409026030)</div>
+        <div>2. Engineering: Rafliandra Mirza Ardinova (NIM. 2409026013)</div>
+        <div>3. Warehouse: Nadira Juliana (NIM. 2409026001)</div>
+        <div>4. Quality Control: Haikal (NIM. 2409026036)</div>
+        <div>5. UI/UX &amp; Security: Aninda Nurrizki Lutfieta (NIM. 2509026024)</div>
+        <div class="mt-2">
+          <a href="{{ url_for('dashboard.about_us') }}" style="color:#F2B63D;text-decoration:none;font-family:'Silkscreen',monospace;font-size:0.72rem;">
+            <i class="bi bi-people-fill"></i> Lihat detail pembagian tugas &rarr;
+          </a>
+        </div>
+      </div>
+      <div class="col-md-3 text-md-end">
+        <a href="{{ url_for('auth.register') }}" class="btn-retro-teal">DAFTAR &amp; COBA DI BROWSER</a>
+      </div>
+    </div>
+  </div>
+</footer>
+<div class="band-copyright">
+  &copy; 2026 {{ app_name }} &bull; Retro Web Edition &bull; Kelompok 5 Anggota Teknik Sipil UNMUL
+</div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function(){});
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Riwayat Peminjaman Alat — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('warehouse.wh_equipment') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Daftar Alat</a></div>
+    <h1>Riwayat Peminjaman Alat</h1>
+    <p class="page-subtitle">Pantau alat yang sedang dipinjam proyek dan catat pengembaliannya.</p>
+  </div>
+</div>
+
+<div class="surface-box">
+  {% if loans %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Tgl Pinjam</th>
+          <th>Alat</th>
+          <th>Peminjam</th>
+          <th>Proyek</th>
+          <th>Tgl Kembali</th>
+          <th>Kondisi</th>
+          <th>Status</th>
+          <th class="num" style="min-width:290px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in loans %}
+        <tr>
+          <td class="tabular-nums">{{ l.tanggal_pinjam }}</td>
+          <td class="fw-semibold">{{ l._equipment_nama or '-' }}</td>
+          <td>{{ l.peminjam }}</td>
+          <td>{{ l._project_nama or 'Umum' }}</td>
+          <td class="tabular-nums">{{ l.tanggal_kembali or '-' }}</td>
+          <td>{{ l.kondisi_kembali or '-' }}</td>
+          <td><span class="badge-status {{ 'badge-ok' if l.status=='DIKEMBALIKAN' else 'badge-warn' }}">{{ l.status }}</span></td>
+          <td class="num">
+            {% if l.status == 'DIPINJAM' and not current_user.is_read_only %}
+            <form method="POST" action="{{ url_for('warehouse.wh_equipment_loan_return', lid=l.id) }}" class="d-inline-flex gap-1 justify-content-end flex-wrap">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="date" name="tanggal_kembali" class="form-control form-control-sm" style="width:140px;" value="{{ today }}" required>
+              <select name="kondisi" class="form-select form-select-sm" style="width:130px;">
+                <option>Baik</option>
+                <option>Perlu Perbaikan</option>
+                <option>Rusak</option>
+              </select>
+              <button type="submit" class="btn-sitex btn-sm-touch">Kembalikan</button>
+            </form>
+            {% else %}
+              <span class="small text-muted">Selesai</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state('Belum ada riwayat peminjaman alat.') }}
+  {% endif %}
+</div>
+{% endblock %}

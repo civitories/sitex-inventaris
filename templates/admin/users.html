@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Manajemen User — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Manajemen User</h1>
+    <p class="page-subtitle">Tambah akun pengguna, atur peran, dan kelola ikatan perangkat.</p>
+  </div>
+</div>
+
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('plus', 18) }} Tambah User Baru</h2>
+  </div>
+  <form method="POST" class="row g-2" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-2">
+      <input type="text" name="username" class="form-control" placeholder="Username *" required>
+    </div>
+    <div class="col-md-3">
+      <input type="password" name="password" class="form-control" placeholder="Password (min 8 kar)">
+    </div>
+    <div class="col-md-3">
+      <input type="text" name="nama_lengkap" class="form-control" placeholder="Nama lengkap">
+    </div>
+    <div class="col-md-2">
+      <select name="role" class="form-select">
+        {% for rr in roles %}<option value="{{ rr }}">{{ rr }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn-sitex w-100">Simpan User</button>
+    </div>
+  </form>
+</div>
+
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('users', 18) }} Daftar Akun ({{ users|length }})</h2>
+  </div>
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th class="num" style="width:52px;">ID</th>
+          <th>Username</th>
+          <th>Nama Lengkap</th>
+          <th>Role</th>
+          <th>Perangkat</th>
+          <th>Langganan</th>
+          <th>Aktif</th>
+          <th style="width:220px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="num tabular-nums">{{ u.id }}</td>
+          <td><strong>{{ u.username }}</strong></td>
+          <td>{{ u.nama_lengkap or '-' }}</td>
+          <td><span class="badge-status badge-neutral">{{ u.role }}</span></td>
+          <td class="tabular-nums">
+            {% set max_dev = admin_max_devices if u.role == 'admin' else 1 %}
+            <span class="badge-status {{ 'badge-ok' if (u.active_device_count or 0) <= max_dev else 'badge-warn' }}">{{ u.active_device_count or 0 }}/{{ max_dev }}</span>
+          </td>
+          <td>
+            {% if u.role == 'admin' %}<span class="badge-status badge-ok">ADMIN</span>
+            {% elif u.subscription_status == 'active' %}<span class="badge-status badge-ok">Aktif ({{ u.premium_until }})</span>
+            {% else %}<span class="badge-status badge-warn">{{ u.subscription_status or 'inactive' }}</span>{% endif %}
+          </td>
+          <td>{{ 'Ya' if u.aktif else 'Tidak' }}</td>
+          <td>
+            <div class="d-flex gap-1 flex-wrap">
+              {% if u.id != current_user.id %}
+              <form method="POST" action="{{ url_for('admin.users_admin_toggle', uid=u.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-sitex-secondary btn-sm-touch">{{ 'Non-aktifkan' if u.aktif else 'Aktifkan' }}</button>
+              </form>
+              {% endif %}
+              <form method="POST" action="{{ url_for('admin.reset_user_device', uid=u.id) }}" data-confirm="Reset ikatan perangkat user ini?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-sitex-secondary btn-sm-touch">Reset Device</button>
+              </form>
+              <form method="POST" action="{{ url_for('admin.admin_reset_password_link', uid=u.id) }}" data-confirm="Buat tautan reset password sekali pakai untuk user ini?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-sitex-secondary btn-sm-touch">Link Reset PW</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Belum ada user.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

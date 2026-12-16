@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Ajukan Material Request — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('warehouse.wh_mr_list') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Daftar MR</a></div>
+    <h1>Ajukan Material Request (MR)</h1>
+    <p class="page-subtitle">Buat permintaan material proyek agar disiapkan oleh tim gudang.</p>
+  </div>
+</div>
+
+<div class="surface-box" style="max-width:860px;">
+  <form method="POST" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Proyek <span class="text-danger">*</span></label>
+        <select name="project_id" class="form-select" required>
+          <option value="">-- Pilih Proyek --</option>
+          {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if last_project_id and last_project_id == p.id }}>{{ p.nama }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Pemohon <span class="text-danger">*</span></label>
+        <input type="text" name="pemohon" class="form-control" required value="{{ current_user.nama_lengkap or current_user.username }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Material <span class="text-danger">*</span></label>
+        <select name="material_id" class="form-select" required>
+          <option value="">-- Pilih Material --</option>
+          {% for m in materials %}<option value="{{ m.id }}">{{ m.name }} ({{ m.unit }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Jumlah (Qty) <span class="text-danger">*</span></label>
+        <input type="number" step="any" min="0.01" name="qty" class="form-control tabular-nums" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Satuan</label>
+        <input type="text" name="satuan" class="form-control" placeholder="Otomatis / isi manual">
+      </div>
+      <div class="col-12">
+        <label class="form-label">Keterangan</label>
+        <textarea name="keterangan" class="form-control" rows="2" placeholder="Keperluan, zona pekerjaan, atau tanggal dibutuhkan..."></textarea>
+      </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-end gap-2">
+      <a href="{{ url_for('warehouse.wh_mr_list') }}" class="btn-sitex-secondary">Batal</a>
+      <button type="submit" class="btn-sitex">{{ icon('check', 16) }} Ajukan MR</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

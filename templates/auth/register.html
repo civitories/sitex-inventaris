@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width:480px;margin:20px auto;">
+  <div class="retro-window">
+    <div class="retro-titlebar">
+      <span><i class="bi bi-person-plus-fill"></i> SITEX_REGISTER.EXE</span>
+      <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+    </div>
+    <div style="padding:26px;">
+      <h1 class="h4 mb-1" style="color:var(--retro-orange-ink);">Buat Akun Kerja Baru</h1>
+      <p class="text-muted small mb-3">Untuk kontraktor, pengawas lapangan, konsultan pengawas &amp; gudang ({{ subscription_price_idr|rupiah }}/bulan).</p>
+      {% if error %}
+        <div class="alert alert-danger py-2 px-3 small">{{ error }}</div>
+      {% endif %}
+      <form method="POST" data-validate novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label">Username *</label>
+          <input type="text" name="username" class="form-control" value="{{ form.username }}" required minlength="3" placeholder="contoh: cv_maju_jaya">
+          <div class="field-error">Username minimal 3 karakter tanpa spasi.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Nama Lengkap / Nama Usaha *</label>
+          <input type="text" name="nama_lengkap" class="form-control" value="{{ form.nama_lengkap }}" required>
+          <div class="field-error">Nama lengkap wajib diisi.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Email (opsional)</label>
+          <input type="email" name="email" class="form-control" value="{{ form.email }}" placeholder="nama@perusahaan.com">
+          <div class="field-error">Format email tidak valid.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password * (minimal 8 karakter)</label>
+          <input type="password" name="password" class="form-control" minlength="8" required>
+          <div class="field-error">Password minimal 8 karakter.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Ulangi Password *</label>
+          <input type="password" name="confirm_password" class="form-control" minlength="8" required>
+          <div class="field-error">Konfirmasi password wajib diisi.</div>
+        </div>
+        <button type="submit" class="btn-sitex w-100">Daftar Sekarang</button>
+      </form>
+      <hr class="my-3" style="border-color:var(--border-subtle);">
+      <div class="text-center small text-muted">
+        Sudah punya akun? <a href="{{ url_for('auth.login') }}" class="fw-bold">Masuk di sini</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

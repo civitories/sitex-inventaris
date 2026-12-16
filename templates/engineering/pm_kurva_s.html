@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state, s_curve_svg, term_tip %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <a href="{{ url_for('engineering.pm_index') }}" class="btn-sitex-secondary btn-sm-touch mb-2">&larr; Jadwal Proyek</a>
+    <h1>Kurva S (Rencana vs Realisasi) {{ term_tip('Grafik pemantauan progres pekerjaan kumulatif antara rencana jadwal dan realisasi di lapangan.') }}</h1>
+    <p class="page-subtitle">Perbandingan progres mingguan untuk mendeteksi keterlambatan lebih dini.</p>
+  </div>
+</div>
+
+<div class="surface-box">
+  <form method="GET">
+    <label class="form-label small fw-semibold">Pilih Proyek</label>
+    <select name="project_id" class="form-select" onchange="this.form.submit()">
+      {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if project and p.id==project.id }}>{{ p.nama }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if error %}
+  <div class="alert alert-danger">{{ error }}</div>
+{% elif not project %}
+  <div class="surface-box">{{ empty_state('Belum ada proyek. Tambah proyek pertama untuk melihat Kurva S.', 'Tambah Proyek Pertama', url_for('projects.project_new')) }}</div>
+{% elif not data %}
+  <div class="surface-box">{{ empty_state('Proyek ini belum memiliki rincian jadwal pekerjaan.', 'Isi Jadwal Pekerjaan', url_for('engineering.pm_project_detail', pid=project.id)) }}</div>
+{% else %}
+<div class="surface-box">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="badge-status {{ 'badge-bad' if status=='TERLAMBAT' else ('badge-ok' if status in ['SESUAI RENCANA','LEBIH CEPAT'] else 'badge-neutral') }}">{{ status }}</span>
+      <strong class="fs-6">{{ summary_text }}</strong>
+    </div>
+    <div class="small text-muted tabular-nums">Deviasi terakhir: <strong class="text-dark">{{ "%+.2f"|format(latest_dev) }}%</strong></div>
+  </div>
+  {{ s_curve_svg(data) }}
+</div>
+
+<div class="surface-box">
+  <div class="surface-header"><h2 class="surface-title">Rincian Progres per Periode</h2></div>
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr><th>Akhir Periode</th><th class="text-end">Rencana Mingguan</th><th class="text-end">Rencana Kumulatif</th><th class="text-end">Aktual Mingguan</th><th class="text-end">Aktual Kumulatif</th><th class="text-end">Deviasi</th></tr>
+      </thead>
+      <tbody>
+        {% for d in data %}
+        <tr>
+          <td class="tabular-nums">{{ d.period|nice_date }}</td>
+          <td class="text-end tabular-nums">{{ d.planned_weekly }}%</td>
+          <td class="text-end tabular-nums fw-semibold">{{ d.planned_cumulative }}%</td>
+          <td class="text-end tabular-nums">{{ d.actual_weekly ~ '%' if d.actual_weekly is not none else '-' }}</td>
+          <td class="text-end tabular-nums fw-semibold">{{ d.actual_cumulative ~ '%' if d.actual_cumulative is not none else '-' }}</td>
+          <td class="text-end tabular-nums fw-semibold {{ 'text-danger' if d.deviation is not none and d.deviation < -1 else ('text-success' if d.deviation is not none and d.deviation >= -1 else '') }}">
+            {{ "%+.2f%%"|format(d.deviation) if d.deviation is not none else '-' }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

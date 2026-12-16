@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ doc.title }} — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('reports.dokumen_dashboard') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Daftar Dokumen</a></div>
+    <h1>{{ doc.title }}</h1>
+    <p class="page-subtitle">Proyek: {{ doc.project or '-' }} &bull; Kategori: {{ doc.category }} &bull; Versi Terkini: v{{ doc.current_version }}</p>
+  </div>
+  <a href="{{ url_for('reports.dokumen_download', did=doc.id) }}" class="btn-sitex">{{ icon('download', 16) }} Download Versi Terbaru</a>
+</div>
+
+<div class="surface-box">
+  <div class="small text-muted">Nama File Terkini</div>
+  <div class="fw-semibold">{{ doc.file_name }} (v{{ doc.current_version }})</div>
+</div>
+
+{% if not current_user.is_read_only %}
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('plus', 18) }} Upload Revisi Baru</h2>
+  </div>
+  <form method="POST" action="{{ url_for('reports.dokumen_new_version', did=doc.id) }}" enctype="multipart/form-data" class="row g-2" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-9"><input type="file" name="file" class="form-control" required></div>
+    <div class="col-md-3"><button type="submit" class="btn-sitex w-100">Upload Versi Baru</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="surface-box">
+  <div class="surface-header">
+    <h2 class="surface-title">{{ icon('doc', 18) }} Riwayat Versi</h2>
+  </div>
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead>
+        <tr>
+          <th>Versi</th>
+          <th>Nama File</th>
+          <th>Diunggah Oleh</th>
+          <th>Waktu</th>
+          <th class="num" style="width:130px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in versions %}
+        <tr>
+          <td><span class="badge-status badge-neutral tabular-nums">v{{ v.version }}</span></td>
+          <td>{{ v.file_name }}</td>
+          <td>{{ v.uploaded_by }}</td>
+          <td class="tabular-nums">{{ v.uploaded_at }}</td>
+          <td class="num"><a href="{{ url_for('reports.dokumen_download', did=doc.id, v=v.version) }}" class="btn-sitex-secondary btn-sm-touch">Unduh v{{ v.version }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

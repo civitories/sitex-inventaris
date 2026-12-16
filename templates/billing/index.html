@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <h1>Langganan &amp; Tagihan</h1>
+    <p class="page-subtitle">Status masa aktif akun {{ app_name }} dan riwayat pembayaran.</p>
+  </div>
+</div>
+
+<div class="retro-window">
+  <div class="retro-titlebar">
+    <span><i class="bi bi-star-fill" style="color:var(--retro-gold);"></i> STATUS PAKET AKUN</span>
+    <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+  </div>
+  <div style="padding:22px;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <div class="small text-muted mb-1">Status Paket Saat Ini</div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          {% if current_user.has_active_subscription %}
+            <span class="badge-status badge-ok">Aktif</span>
+            {% if current_user.premium_until %}
+              <span class="small text-muted">Berlaku sampai <strong style="color:#12122E;">{{ current_user.premium_until|nice_date }}</strong></span>
+            {% endif %}
+          {% elif current_user.effective_subscription_status == 'expired' %}
+            <span class="badge-status badge-bad">Berakhir (Mode Baca Saja)</span>
+          {% else %}
+            <span class="badge-status badge-warn">Belum Aktif (Mode Baca Saja)</span>
+          {% endif %}
+        </div>
+        <div class="small text-muted mt-2">Tarif berlangganan: <strong class="tabular-nums" style="color:var(--retro-orange-ink);">{{ price_idr|rupiah }}</strong> untuk {{ days }} hari. Data tetap aman meskipun masa aktif habis.</div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        {% if current_user.role != 'admin' %}
+          <form method="POST" action="{{ url_for('billing.billing_checkout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-sitex">
+              {% if current_user.has_active_subscription %}Perpanjang +{{ days }} Hari ({{ price_idr|rupiah }}){% else %}Buat Tagihan {{ price_idr|rupiah }}{% endif %}
+            </button>
+          </form>
+          {% if current_user.has_active_subscription %}
+          <form method="POST" action="{{ url_for('billing.pricing_cancel') }}" data-confirm="Hentikan langganan? Data tetap bisa dilihat dalam mode baca saja.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-sitex-secondary">Hentikan</button>
+          </form>
+          {% endif %}
+        {% else %}
+          <span class="badge-status badge-ok">Akun Administrator</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="surface-box">
+  <div class="surface-header"><h2 class="surface-title"><i class="bi bi-receipt"></i> Riwayat Tagihan</h2></div>
+  {% if payments %}
+  <div class="table-scroll-wrap">
+    <table class="table-excel">
+      <thead><tr><th>No. Tagihan</th><th class="text-end">Nominal</th><th>Durasi</th><th>Status</th><th>Tanggal Buat</th><th>Tanggal Lunas</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td><code>{{ p.order_id }}</code></td>
+          <td class="text-end tabular-nums fw-semibold">{{ p.amount|rupiah }}</td>
+          <td>{{ p.duration_days }} hari</td>
+          <td>
+            {% if p.status == 'PAID' %}<span class="badge-status badge-ok">Lunas</span>
+            {% elif p.status == 'PENDING' %}<span class="badge-status badge-warn">Menunggu Pembayaran</span>
+            {% else %}<span class="badge-status badge-bad">{{ p.status }}</span>{% endif %}
+          </td>
+          <td class="tabular-nums">{{ p.created_at }}</td>
+          <td class="tabular-nums">{{ p.paid_at or '-' }}</td>
+          <td>
+            {% if p.status == 'PENDING' %}
+              <a href="{{ url_for('billing.pay_qris', order_id=p.order_id) }}" class="btn-sitex btn-sm-touch">Bayar QRIS</a>
+            {% else %}
+              <a href="{{ url_for('billing.pay_qris', order_id=p.order_id) }}" class="btn-sitex-secondary btn-sm-touch">Detail</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted small mb-0">Belum ada tagihan pembayaran.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import empty_state, term_tip %}
+{% block content %}
+
+<div class="hero-info">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+      <h1 class="h4 mb-1">
+        <i class="bi bi-speedometer2"></i> Dashboard {{ app_name }}
+        {% if current_user.role == 'admin' %}
+          <span class="premium-badge">ADMIN</span>
+        {% elif current_user.has_active_subscription %}
+          <span class="premium-badge">AKTIF</span>
+        {% else %}
+          <span class="premium-badge" style="background:var(--retro-cream-win);">BACA SAJA</span>
+        {% endif %}
+      </h1>
+      <p class="mb-0">Pantau proyek bermasalah, sisa anggaran, stok gudang, dan pekerjaan lapangan hari ini.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('reports.laporan_form') }}" class="btn-sitex">
+        <i class="bi bi-camera-fill"></i> <span>Buat Laporan Harian</span>
+      </a>
+      <a href="{{ url_for('qc.qc_ncr_new') }}" class="btn-sitex-secondary">
+        <i class="bi bi-exclamation-octagon"></i> <span>Catat Temuan</span>
+      </a>
+      <a href="{{ url_for('projects.project_new') }}" class="btn-sitex-secondary">
+        <i class="bi bi-plus-lg"></i> <span>Proyek Baru</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+{% if onboarding.show %}
+<div class="retro-window">
+  <div class="retro-titlebar">
+    <span><i class="bi bi-flag-fill"></i> Langkah Awal ({{ onboarding.completed }}/3 selesai)</span>
+    <div class="retro-dots"><span>_</span><span>□</span><span>×</span></div>
+  </div>
+  <div style="padding:18px;">
+    <div class="small text-muted mb-3">Selesaikan 3 langkah ini untuk mulai memantau proyek Anda.</div>
+    <div class="onboarding-strip">
+      <div class="onboarding-step {{ 'done' if onboarding.has_project }}">
+        <div>
+          <div class="small fw-bold">1. Buat Proyek</div>
+          <div class="small text-muted">{{ 'Selesai' if onboarding.has_project else 'Catat nama & lokasi proyek' }}</div>
+        </div>
+        {% if not onboarding.has_project %}
+          <a href="{{ url_for('projects.project_new') }}" class="btn-sitex btn-sm-touch">Mulai</a>
+        {% else %}
+          <span class="badge-status badge-ok">Selesai</span>
+        {% endif %}
+      </div>
+      <div class="onboarding-step {{ 'done' if onboarding.has_rab }}">
+        <div>
+          <div class="small fw-bold">2. Isi RAB {{ term_tip('Rencana Anggaran Biaya berisi daftar pekerjaan, volume, dan harga satuan.') }}</div>
+          <div class="small text-muted">{{ 'Selesai' if onboarding.has_rab else 'Masukkan item anggaran' }}</div>
+        </div>
+        {% if not onboarding.has_rab %}
+          <a href="{{ url_for('rab.rab_index') }}" class="btn-sitex-secondary btn-sm-touch">Isi RAB</a>
+        {% else %}
+          <span class="badge-status badge-ok">Selesai</span>
+        {% endif %}
+      </div>
+      <div class="onboarding-step {{ 'done' if onboarding.has_report }}">
+        <div>
+          <div class="small fw-bold">3. Laporan Pertama</div>
+          <div class="small text-muted">{{ 'Selesai' if onboarding.has_report else 'Catat aktivitas + foto lapangan' }}</div>
+        </div>
+        {% if not onboarding.has_report %}
+          <a href="{{ url_for('reports.laporan_form') }}" class="btn-sitex-secondary btn-sm-touch">Buat</a>
+        {% else %}
+          <span class="badge-status badge-ok">Selesai</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Ringkasan Progres & Sisa Anggaran -->
+<div class="metric-grid">
+  <div class="metric-item">
+    <div class="metric-label">Rata-rata Progres Proyek Aktif</div>
+    <div class="metric-value tabular-nums">{{ "%.1f"|format(stats.avg_progress) }}%</div>
+    <div class="metric-meta">{{ stats.projects_aktif }} proyek berjalan dari {{ stats.projects }} total</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Sisa Anggaran RAB</div>
+    <div class="metric-value tabular-nums {{ 'text-danger' if stats.sisa_anggaran < 0 }}" style="font-size:1.25rem;">{{ stats.sisa_anggaran|rupiah }}</div>
+    <div class="metric-meta">Terpakai {{ "%.1f"|format(stats.pct_anggaran) }}% dari {{ stats.total_anggaran|rupiah }}</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Proyek Butuh Perhatian</div>
+    <div class="metric-value tabular-nums {{ 'text-danger' if attention_projects|length > 0 else 'text-success' }}">{{ attention_projects|length }}</div>
+    <div class="metric-meta">Terlambat, overbudget, atau ada temuan</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Pekerjaan Hari Ini</div>
+    <div class="metric-value tabular-nums">{{ stats.ncr_open }} <span class="fs-6 fw-normal text-muted">temuan</span></div>
+    <div class="metric-meta">{{ stats.reports_today }} laporan harian dibuat hari ini</div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Pertanyaan 1: Proyek mana yang butuh perhatian? -->
+  <div class="col-lg-7">
+    <div class="surface-box">
+      <div class="surface-header">
+        <h2 class="surface-title">1. Proyek yang Membutuhkan Perhatian</h2>
+        <a href="{{ url_for('projects.projects_list') }}" class="small fw-semibold">Semua Proyek</a>
+      </div>
+      {% if attention_projects %}
+        {% for p in attention_projects %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom flex-wrap gap-2">
+          <div>
+            <a href="{{ url_for('projects.project_detail', pid=p.id) }}" class="fw-bold text-decoration-none">{{ p.nama }}</a>
+            <div class="small text-danger">{{ p.attention_reasons | join(' • ') }}</div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge-status {{ 'badge-bad' if p.schedule_info.status=='TERLAMBAT' else 'badge-warn' }}">{{ "%.1f"|format(p.progress) }}%</span>
+            <a href="{{ url_for('projects.project_detail', pid=p.id) }}" class="btn-sitex-secondary btn-sm-touch">Periksa</a>
+          </div>
+        </div>
+        {% endfor %}
+      {% elif recent_projects %}
+        <div class="alert alert-success py-2 px-3 small mb-3">Semua proyek berjalan tanpa kendala jadwal atau anggaran saat ini.</div>
+        <div class="table-scroll-wrap">
+          <table class="table-excel">
+            <thead><tr><th>Proyek Aktif</th><th>Status Jadwal</th><th class="text-end">Progres</th><th></th></tr></thead>
+            <tbody>
+              {% for p in recent_projects %}
+              <tr>
+                <td><strong>{{ p.nama }}</strong><div class="small text-muted">{{ p.lokasi or '-' }}</div></td>
+                <td><span class="badge-status {{ 'badge-ok' if p.schedule_info.status in ['SESUAI RENCANA','LEBIH CEPAT'] else 'badge-neutral' }}">{{ p.schedule_info.status }}</span></td>
+                <td class="text-end tabular-nums">{{ "%.1f"|format(p.progress) }}%</td>
+                <td class="text-end"><a href="{{ url_for('projects.project_detail', pid=p.id) }}" class="btn-sitex-secondary btn-sm-touch">Buka</a></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ empty_state('Belum ada proyek terdaftar. Tambahkan proyek pertama Anda untuk mulai memantau progres dan RAB.', 'Tambah Proyek Pertama', url_for('projects.project_new')) }}
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Pertanyaan 2: Yang perlu dikerjakan hari ini -->
+  <div class="col-lg-5">
+    <div class="surface-box">
+      <div class="surface-header">
+        <h2 class="surface-title">2. Yang Perlu Dikerjakan Hari Ini</h2>
+        <a href="{{ url_for('reports.laporan_form') }}" class="small fw-semibold">+ Laporan</a>
+      </div>
+
+      {% if projects_missing_report %}
+      <div class="mb-3">
+        <div class="small fw-bold text-muted mb-1">Belum Ada Laporan Harian Hari Ini</div>
+        {% for p in projects_missing_report %}
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <span class="small fw-semibold">{{ p.nama }}</span>
+          <a href="{{ url_for('reports.laporan_form', project_id=p.id) }}" class="btn-sitex btn-sm-touch">Isi Laporan</a>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="mb-3">
+        <div class="small fw-bold text-muted mb-1">Temuan Lapangan Belum Selesai ({{ stats.ncr_open }})</div>
+        {% if open_findings %}
+          {% for n in open_findings %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom gap-2">
+            <div>
+              <a href="{{ url_for('qc.qc_ncr_detail', nid=n.id) }}" class="small fw-semibold text-decoration-none">{{ n.judul or n.deskripsi[:55] }}</a>
+              <div class="small text-muted">{{ n._project_nama or 'Umum' }} &bull; Prioritas: {{ n.prioritas or 'Sedang' }}</div>
+            </div>
+            <span class="badge-status {{ 'badge-bad' if n.status=='OPEN' else 'badge-warn' }}">{{ n.status }}</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="small text-muted mb-0">Tidak ada temuan terbuka.</p>
+        {% endif %}
+      </div>
+
+      {% if low_stock_items %}
+      <div>
+        <div class="small fw-bold text-danger mb-1">Stok Material Menipis ({{ stats.low_stock }})</div>
+        {% for m in low_stock_items %}
+        <div class="d-flex justify-content-between align-items-center py-1 border-bottom small">
+          <span>{{ m.name }}</span>
+          <a href="{{ url_for('warehouse.wh_material_detail', mid=m.id) }}" class="text-danger fw-semibold text-decoration-none tabular-nums">{{ "%.1f"|format(m.stock) }} {{ m.unit }}</a>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<h2 class="section-title h5 mt-2">Departemen</h2>
+<div class="row g-3">
+  <div class="col-md-3">
+    <a href="{{ url_for('engineering.engineering_hub') }}" class="dept-card dept-eng">
+      <i class="bi bi-building dept-icon" style="color:var(--retro-teal);"></i>
+      <h3 class="h5">Engineering</h3>
+      <p class="text-muted mb-0 small">Kalkulator SNI, tracker, jadwal &amp; Kurva-S.</p>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{{ url_for('qc.qc_hub') }}" class="dept-card dept-qc">
+      <i class="bi bi-clipboard-check dept-icon" style="color:var(--retro-gold);"></i>
+      <h3 class="h5">Quality Control</h3>
+      <p class="text-muted mb-0 small">Form inspeksi, NCR, PDF &amp; checklist.</p>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{{ url_for('warehouse.wh_hub') }}" class="dept-card dept-wh">
+      <i class="bi bi-box-seam dept-icon"></i>
+      <h3 class="h5">Warehouse</h3>
+      <p class="text-muted mb-0 small">Material, alat, MR &amp; kalkulator inventaris.</p>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{{ url_for('reports.laporan_dashboard') }}" class="dept-card dept-hse">
+      <i class="bi bi-file-text dept-icon"></i>
+      <h3 class="h5">Laporan &amp; Field</h3>
+      <p class="text-muted mb-0 small">Laporan harian foto kamera &amp; ekspor PDF.</p>
+    </a>
+  </div>
+</div>
+{% endblock %}

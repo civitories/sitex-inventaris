@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Pinjam Alat — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-title-bar">
+  <div>
+    <div class="mb-2"><a href="{{ url_for('warehouse.wh_equipment') }}" class="btn-sitex-secondary btn-sm-touch">&larr; Daftar Alat</a></div>
+    <h1>Pinjam Alat</h1>
+    <p class="page-subtitle">{{ item.name }} ({{ item.code or '-' }}) — Jumlah tersedia: {{ item.quantity }} unit</p>
+  </div>
+</div>
+
+<div class="surface-box" style="max-width:760px;">
+  <form method="POST" data-validate novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Nama Peminjam / Mandor <span class="text-danger">*</span></label>
+        <input type="text" name="peminjam" class="form-control" required placeholder="Nama penanggung jawab di lapangan">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Proyek Tujuan</label>
+        <select name="project_id" class="form-select">
+          <option value="">-- Umum --</option>
+          {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if last_project_id and last_project_id == p.id }}>{{ p.nama }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Tanggal Pinjam <span class="text-danger">*</span></label>
+        <input type="date" name="tanggal_pinjam" class="form-control" value="{{ today }}" required>
+      </div>
+    </div>
+    <div class="mt-4 d-flex justify-content-end gap-2">
+      <a href="{{ url_for('warehouse.wh_equipment') }}" class="btn-sitex-secondary">Batal</a>
+      <button type="submit" class="btn-sitex">{{ icon('check', 16) }} Simpan Peminjaman</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
