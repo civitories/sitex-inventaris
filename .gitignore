@@ -1,0 +1,31 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+data/.secret
+*.key
+
+# Databases & local backups
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/.migrated_*
+data/backup_migrasi/
+
+# User uploads & generated exports
+data/uploads/
+data/documents/
+static/uploads/
+exports/
+instance/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.venv/
+venv/

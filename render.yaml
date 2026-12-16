@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: sitex-inventaris
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: SUBSCRIPTION_PRICE_IDR
+        value: "9900"
+      - key: SUBSCRIPTION_DAYS
+        value: "30"
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: WTF_CSRF_ENABLED
+        value: "1"
+      - key: PAYMENT_GATEWAY_PROVIDER
+        value: "qris_static_hmac"
+      - key: QRIS_MERCHANT_NAME
+        value: "SITEX INVENTARIS"
+      - key: QRIS_NMID
+        value: "ID1026665385492"
+      # Password awal akun admin 'sitex' (minimal 8 karakter, diisi saat deploy di Render)
+      - key: ADMIN_BOOTSTRAP_PASSWORD
+        sync: false
+      # Opsional: isi dengan domain kustom produksi Anda
+      # - key: SITE_URL
+      #   value: "https://sitexinventaris.com"
+      # Opsional untuk penyimpanan database persisten pada paket berbayar Render:
+      # - key: SITEX_DB_PATH
+      #   value: /var/data/sitex_inventaris.db
